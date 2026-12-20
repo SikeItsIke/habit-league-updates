@@ -1,0 +1,13 @@
+{
+  "web": {
+    "ver": 120,
+    "url": "https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/app/index.html",
+    "notes": "Chat notifications, Settings, new cheering"
+  },
+  "apk": {
+    "code": 3,
+    "name": "1.2",
+    "url": "https://github.com/SikeItsIke/habit-league-updates/releases/latest",
+    "notes": ""
+  }
+}
