@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=130,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=140,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -256,7 +256,7 @@ ol.lb{list-style:none;margin:0;padding:0}
     <div id="dmlist" hidden></div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="taunts" id="taunts" hidden></div>
-    <div class="cmp" id="cmp"><input id="cin" maxlength="500" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone" aria-label="Message"><button type="button" id="csend">Send</button></div>
+    <div class="cmp" id="cmp"><textarea id="cin" rows="1" maxlength="500" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone" aria-label="Message"></textarea><button type="button" id="csend">Send</button></div>
   </section>
   <section class="card" id="seas">
     <div class="hd"><h2>Your season</h2><p class="mut" id="smeta"></p></div>
@@ -438,7 +438,8 @@ body.v1 .prm:disabled{opacity:.6}
 .updgo{width:100%;min-height:48px;font-weight:800;border:0;background:#ef4444;color:#fff}
 .nset b{display:block}.nset p{margin:2px 0 8px;font-size:13px}
 .tgl{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
-.tgl input{width:22px;height:22px;accent-color:var(--me);margin:0}
+.tgl input{width:22px;height:22px;min-width:22px;flex:0 0 22px;accent-color:var(--me);margin:0}
+.adh{font-size:15px;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line)}#ncadm .mut{font-size:13px;margin:0 0 4px}
 </style>
 <div class="wrap two" id="setup" hidden>
   <section class="card" id="hbcard">
@@ -611,6 +612,11 @@ button.pl:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
       <label class="tgl" id="ncdmw"><input type="checkbox" id="ncdm"><span>Private messages</span></label>
       <label class="tgl"><input type="checkbox" id="nccheer"><span>When someone cheers you</span></label>
       <label class="tgl"><input type="checkbox" id="ncrem"><span>Evening check-in reminders (8 PM and 10 PM)</span></label>
+      <div id="ncadm" hidden><h4 class="adh">🛡️ Admin alerts</h4><p class="mut">Only admins get these. They come in marked "Admin" so you can tell them apart.</p>
+      <label class="tgl"><input type="checkbox" id="ncasg"><span>New habit suggestions to approve</span></label>
+      <label class="tgl"><input type="checkbox" id="ncajoin"><span>Players joining or leaving</span></label>
+      <label class="tgl"><input type="checkbox" id="ncaidle"><span>Players who stopped checking in (3+ days, once a day at most)</span></label>
+      <label class="tgl"><input type="checkbox" id="ncaend"><span>Season ending soon (set next month's habits)</span></label></div>
       <button type="button" id="ncperm" class="pvon" hidden style="margin:6px 0 0;width:auto">Allow notifications</button>
     </div>
   </div>
@@ -756,7 +762,10 @@ button.pl:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 .mt{font-size:11px;color:var(--mut);margin:2px 8px 0}
 .rc{font-size:11px;font-weight:700;color:var(--mut);margin:1px 8px 0}.rc.sn{color:var(--me)}
 .empty{margin:auto;text-align:center}
-.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:10px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:10px;align-items:end}
+#cin{display:block;width:100%;min-height:44px;max-height:126px;border:1px solid var(--line);border-radius:18px;background:var(--bg);padding:11px 13px;font:inherit;font-size:16px;line-height:1.35;color:inherit;resize:none;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+#cin:focus{outline:2px solid var(--me);outline-offset:-1px}
+.cmp button{min-height:44px}
 .cmp button{background:var(--me);border-color:var(--me);color:#fff;font-weight:700}
 #dmlist{overflow-y:auto;flex:1 1 auto;min-height:0}
 .dmr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;min-height:60px;padding:8px 2px}
@@ -820,7 +829,7 @@ button.pl:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-left:max(env(safe-area-inset-left),var(--safe-area-inset-left,0px));padding-right:max(env(safe-area-inset-right),var(--safe-area-inset-right,0px))}
 button,[role=tab],.hb,.pl,.dmr,.recb,.lgr,.sgx{touch-action:manipulation;-webkit-user-select:none;user-select:none}
-input{font-size:16px!important}
+input,#cin{font-size:16px!important}
 #st{padding-top:calc(10px + max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)))}
 .sb{padding-top:calc(22px + max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)))}
 #wr .ph{padding-top:max(env(safe-area-inset-top),var(--safe-area-inset-top,0px))}#wr .bars{top:calc(12px + max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)))}#wr .x{top:calc(26px + max(env(safe-area-inset-top),var(--safe-area-inset-top,0px)))}
@@ -1834,7 +1843,7 @@ function sendMsg(){
   else if(dmWith){const w=dmWith,mm={...msg,to:w};put(`dmbox/${ME.id}/${w}/m/${id}`,mm);put(`dmbox/${w}/${ME.id}/m/${id}`,mm);
     if(!ONLINE&&P()[w]&&P()[w].bot)setTimeout(()=>{if(T&&P()[w])put(`dmbox/${ME.id}/${w}/seen`,{at:msg.at,t:Date.now()})},800);
     if(!ONLINE&&P()[w]&&P()[w].bot)setTimeout(()=>{if(!T||!P()[w])return;const rid='r'+Date.now().toString(36),rm={by:w,to:ME.id,text:BOTREPLY[Math.floor(Math.random()*BOTREPLY.length)],at:Date.now()};put(`dmbox/${ME.id}/${w}/m/${rid}`,rm);put(`dmbox/${w}/${ME.id}/m/${rid}`,rm)},1400)}
-  $('cin').value='';$('cin').focus();
+  $('cin').value='';cinFit();$('cin').focus();
   const box=$('msgs');box.scrollTop=box.scrollHeight;
 }
 let lastTap={id:null,t:0};
@@ -1853,7 +1862,10 @@ $('vscard').addEventListener('click',e=>{const p=e.target.closest('[data-pid]');
 $('sgl').addEventListener('click',e=>{if(!V1())return;const a=e.target.closest('[data-pok]'),n=e.target.closest('[data-pno]');
   if(a){const x=SG()[a.dataset.pok];if(!x||x.by===ME.id)return;applyProposal(x);put('suggestions/'+a.dataset.pok,null);toast('Approved. Habits updated for both of you.');buzz(20);return}
   if(n)put('suggestions/'+n.dataset.pno,null)});
-$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMsg()}});
+/* the box grows line by line as you type (up to 5 lines, then scrolls), so it wraps the same way the message will look */
+function cinFit(){const c=$('cin');c.style.height='auto';const h=Math.min(c.scrollHeight+2,126);c.style.height=h+'px';c.style.overflowY=c.scrollHeight+2>126?'auto':'hidden'}
+$('cin').addEventListener('input',cinFit);
 
 /* ---------- new day: checklist resets, nudge to keep streaks alive ---------- */
 function cheeredToday(){const c=[];$('cheered').hidden=true;if(c.length){const nm=c.map(name);$('cheered').textContent=`👏 ${nm.length<=2?nm.join(' and '):nm.slice(0,2).join(', ')+' and '+(nm.length-2)+' other'+(nm.length-2===1?'':'s')} cheered you today.`}}
@@ -1929,11 +1941,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='1.3';
+const APP_VER='1.4';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=130;
+const WEB_VER=140;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2000,7 +2012,7 @@ $('stm').addEventListener('click',e=>{if(e.target.id==='stm'||e.target.closest('
 $('ncrem').addEventListener('change',e=>{ls.set('hl-remind',e.target.checked);remSig='';
   if(!e.target.checked&&NATIVE&&NP.LocalNotifications)NP.LocalNotifications.cancel({notifications:[{id:1001},{id:1002}]}).catch(()=>{});render()});
 $('stbuzz').addEventListener('change',e=>{ls.set('hl-buzz',e.target.checked);if(e.target.checked)buzz(18)});
-$('signout').addEventListener('click',async()=>{$('lgm').hidden=true;$('stm').hidden=true;unlisten();CODE='';T=null;ls.set('hl-code','');setHash('');try{await firebase.auth().signOut()}catch(_){}render()});
+$('signout').addEventListener('click',async()=>{$('lgm').hidden=true;$('stm').hidden=true;try{if(HLW&&typeof HLW.setAuth==='function'){wAuthSig='none';HLW.setAuth({data:''})}}catch(_){}unlisten();CODE='';T=null;ls.set('hl-code','');setHash('');try{await firebase.auth().signOut()}catch(_){}render()});
 $('lgm').addEventListener('click',async e=>{
   if(e.target.id==='lgm'||e.target.closest('.cls')){closeLeague();return}
   if(e.target.id==='lgcopy'){const url=location.href.split('#')[0]+'#'+CODE;try{await navigator.clipboard.writeText(url);e.target.textContent='Link copied'}catch(_){e.target.textContent='Code: '+CODE}setTimeout(()=>{const b=$('lgcopy');if(b)b.textContent='Copy invite link'},2000)}
@@ -2236,7 +2248,7 @@ function notify(title,body,tag,extra){
     const n=new Notification(title,o);n.onclick=()=>{try{window.focus()}catch(_){}openFromNotif(extra||{});n.close()}}catch(_){}
 }
 /* ---------- chat notifications: public chat and private messages ---------- */
-const chatPref=()=>({pub:true,dm:true,cheer:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
+const chatPref=()=>({pub:true,dm:true,cheer:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
 function setChatPref(k,v){const all=ls.get('hl-chatnotif')||{};all[CODE]={...chatPref(),[k]:v};ls.set('hl-chatnotif',all)}
 let wantChat=null;
 /* tapping a notification or the banner opens that chat, switching league first if needed */
@@ -2270,12 +2282,13 @@ function chatNotify(pub,dms,prev){
 }
 function notifSettings(){
   const pr=chatPref(),st=permState().notif;$('ncpub').checked=pr.pub;$('ncdm').checked=pr.dm;$('nccheer').checked=pr.cheer;
-  $('ncdmw').hidden=V1();$('ncpubl').textContent=V1()?'Messages in this 1v1':'Public chat';
+  $('ncdmw').hidden=V1();$('ncadm').hidden=!(isAdmin()&&!V1());['asg','ajoin','aidle','aend'].forEach(k=>{$('nca'+k.slice(1)).checked=pr[k]});$('ncpubl').textContent=V1()?'Messages in this 1v1':'Public chat';
   const off=st!=='granted';$('ncperm').hidden=!off||st==='unavailable'||st==='na';
   $('nsnote').textContent=off?(st==='denied'?"Notifications are blocked for Habit League. Turn them on in your phone's Settings → Apps → Habit League → Notifications.":'Allow notifications so new messages can reach you when the app is in the background.'):'On this phone, for this league. They arrive while Habit League is open or in the background.'}
 $('ncpub').addEventListener('change',e=>{setChatPref('pub',e.target.checked);buzz(10)});
 $('ncdm').addEventListener('change',e=>{setChatPref('dm',e.target.checked);buzz(10)});
 $('nccheer').addEventListener('change',e=>{setChatPref('cheer',e.target.checked);buzz(10)});
+['asg','ajoin','aidle','aend'].forEach(k=>$('nca'+k.slice(1)).addEventListener('change',e=>{setChatPref(k,e.target.checked);buzz(10)}));
 $('ncperm').addEventListener('click',async()=>{
   if(NATIVE){try{const r=await NP.LocalNotifications.requestPermissions();nativeNotif=r.display==='granted'?'granted':'denied'}catch(_){nativeNotif='unavailable'}}
   else{try{const r=await Notification.requestPermission();ls.set(PERM_K+'-notif',r==='granted'?'granted':r==='denied'?'denied':'unavailable')}catch(_){}}
@@ -2285,14 +2298,38 @@ function alertCheck(){
   if(!T||!CODE||!P()[ME.id])return;
   const{sw}=phase(),rk=rankOf(ME.id,sw),wo=weekOrder(sw),ahead=wo.slice(0,rk-1).map(x=>x.id);
   const cheers=cheersOn(today(),ME.id),pub=pubMsgs(),dms=roster().filter(id=>id!==ME.id).flatMap(id=>dmMsgs(id).filter(m=>m.by!==ME.id));
-  const snap={code:CODE,day:today(),rk,ahead,cheers,pub:pub.length?pub.at(-1).at:0,dm:dms.length?Math.max(...dms.map(m=>m.at)):0};
+  const snap={code:CODE,day:today(),rk,ahead,cheers,pub:pub.length?pub.at(-1).at:0,dm:dms.length?Math.max(...dms.map(m=>m.at)):0,sg:Object.keys(SG()),pl:roster(),pn:Object.fromEntries(roster().map(id=>[id,name(id)]))};
   if(!AL||AL.code!==CODE||AL.day!==today()){AL=snap;return}
   const hid=document.hidden;
   if(!V1()&&rk>AL.rk){const who=ahead.find(id=>!AL.ahead.includes(id));if(who){const t=`${name(who)} just passed you. You're now ${ord(rk)} this week.`;if(hid)notify('You got passed',t,'pass',{code:CODE,view:'ranks'});else toast(t)}}
   const nc=cheers.filter(c=>!AL.cheers.includes(c));if(nc.length&&chatPref().cheer){const t=`${name(nc[0])}${nc.length>1?' and '+(nc.length-1)+' more':''} cheered you on 👏`,x={code:CODE,chat:V1()?'pub':'dm'};if(hid)notify('You got cheered',t,'cheer-'+CODE,x);else msgPop(nc[0],'You got cheered 👏',t,x)}
   chatNotify(pub,dms,AL);
+  adminNotify(AL,snap);
   AL=snap;
 }
+/* ---------- admin alerts: things only an admin has to deal with. Marked "Admin" and grouped separately from player alerts ---------- */
+function adminSay(title,body,tag,x,by){
+  const t='🛡️ Admin · '+title;
+  if(document.hidden)notify(t,body,'adm-'+tag+'-'+CODE,{code:CODE,...x});else if(by)msgPop(by,t,body,{code:CODE,...x});else toast(t.replace('🛡️ ','')+': '+body)}
+function adminNotify(prev,now){
+  if(!isAdmin()||V1()||!prev||!now.sg)return;const pr=chatPref(),lg=cfg().name;
+  if(pr.asg&&prev.sg){const ns=now.sg.filter(id=>!prev.sg.includes(id)).map(id=>({id,...SG()[id]})).filter(x=>x&&x.by!==ME.id);
+    if(ns.length){const x=ns.at(-1);adminSay(ns.length>1?ns.length+' habit suggestions to review':'New habit suggestion',
+      ns.length>1?`${ns.map(y=>'"'+y.name+'"').join(', ')} in ${lg}. Approve or remove them.`:`${name(x.by)} suggested "${x.name}" (+${clampPts(x.pts)}) in ${lg}. Approve or remove it.`,'sg',{view:'edit'},x.by)}}
+  if(pr.ajoin&&prev.pl){const nj=now.pl.filter(id=>!prev.pl.includes(id)&&id!==ME.id),nl=prev.pl.filter(id=>!now.pl.includes(id));
+    if(nj.length)adminSay(nj.length>1?nj.length+' new players':'New player',`${nj.map(name).join(', ')} joined ${lg}.`,'join',{view:'players'},nj[0]);
+    if(nl.length)adminSay(nl.length>1?nl.length+' players left':'A player left',`${nl.map(id=>(prev.pn&&prev.pn[id])||'A player').join(', ')} left ${lg}.`,'left',{view:'players'})}
+  adminDaily()}
+/* once a day, after 6 PM: who has gone quiet, and a heads-up when the month's season is about to end */
+function adminDaily(){
+  if(!isAdmin()||V1())return;const h=new Date().getHours();if(h<18)return;
+  const pr=chatPref(),done=ls.get('hl-adm-day')||{},k=CODE+'|'+today();if(done[k])return;
+  const td=today(),lg=cfg().name;
+  if(pr.aidle){const idle=roster().filter(id=>id!==ME.id&&!(P()[id]&&P()[id].bot)&&(Date.now()-(+P()[id].joined||0))>3*864e5&&[1,2,3].every(i=>!anyOn(id,key(add(parse(td),-i))))&&!anyOn(id,td));
+    if(idle.length)adminSay(idle.length>1?idle.length+' players have gone quiet':'A player has gone quiet',`${idle.slice(0,4).map(name).join(', ')}${idle.length>4?' and '+(idle.length-4)+' more':''} ${idle.length>1?"haven't":"hasn't"} checked in for 3+ days. A nudge in chat might help.`,'idle',{view:'players'})}
+  if(pr.aend){const c=cfg(),last=add(parse(c.start),c.days-1),left=diff(td,key(last));
+    if(left===2)adminSay('Season ends in 2 days',`${lg} wraps up ${fmt(last)}. Check the habits for next month in the Habits tab.`,'end',{view:'edit'})}
+  done[k]=1;Object.keys(done).forEach(x=>{if(!x.endsWith(td))delete done[x]});ls.set('hl-adm-day',done)}
 /* streak warning at 10 PM if nothing is checked in and there's a streak to lose */
 setInterval(()=>{try{
   if(NATIVE)return;
@@ -2304,7 +2341,17 @@ setInterval(()=>{try{
 
 
 /* ---------- Android home-screen widgets: the app hands each league's latest numbers to the two native widgets ---------- */
-const HLW=(()=>{try{return NATIVE&&window.Capacitor&&Capacitor.registerPlugin?Capacitor.registerPlugin('HLWidget'):null}catch(_){return null}})();
+/* the Android bridge exposes app plugins on Capacitor.Plugins (registerPlugin only exists when @capacitor/core is bundled, which this page doesn't do) */
+const HLW=(()=>{try{if(!NATIVE||!window.Capacitor)return null;const C=window.Capacitor;
+  if(C.Plugins&&C.Plugins.HLWidget)return C.Plugins.HLWidget;
+  if(C.nativePromise)return{update:o=>C.nativePromise('HLWidget','update',o),takeLaunch:()=>C.nativePromise('HLWidget','takeLaunch',{}),setAuth:o=>C.nativePromise('HLWidget','setAuth',o)};
+  if(C.registerPlugin)return C.registerPlugin('HLWidget')}catch(_){}return null})();
+/* hand the widgets your sign-in so they can refresh themselves every ~15 minutes while the app is closed (needs app 1.4+) */
+let wAuthSig='';
+function widgetAuth(){if(!HLW||typeof HLW.setAuth!=='function')return;let a='';
+  try{const u=ONLINE&&window.firebase&&firebase.auth().currentUser;if(u&&u.refreshToken&&FIREBASE_CONFIG)a=JSON.stringify({apiKey:FIREBASE_CONFIG.apiKey,db:FIREBASE_CONFIG.databaseURL,uid:u.uid,refresh:u.refreshToken})}catch(_){}
+  const sig=a?JSON.parse(a).uid+'|'+JSON.parse(a).refresh.slice(-12):'none';if(sig===wAuthSig)return;wAuthSig=sig;
+  try{Promise.resolve(HLW.setAuth({data:a})).catch(()=>{wAuthSig=''})}catch(_){wAuthSig=''}}
 function widgetSnap(code){
   code=code||CODE;if(!T||!code||!T.config||!P()[ME.id])return null;const cur=code===CODE;
   const d=today(),hs=habits().filter(h=>!isWk(schedOf(h))&&dueOn(h,d)||dayMap(ME.id,d)[h.id]),done=hs.filter(h=>dayMap(ME.id,d)[h.id]).length;
@@ -2328,7 +2375,7 @@ function widgetSync(){
     if(sn){const prev=all[sn.code];const same=prev&&JSON.stringify({...prev,at:0})===JSON.stringify({...sn,at:0});all[sn.code]={...sn,at:same?prev.at:Date.now()}}
     Object.keys(all).forEach(k=>{if(!keep.has(k))delete all[k]});
     ls.set('hl-wsnap',all);const j=JSON.stringify({leagues:Object.values(all)});if(j===wSent)return;wSent=j;
-    HLW.update({data:j}).catch(()=>{})}catch(_){}},700)}
+    Promise.resolve(HLW.update({data:j})).then(widgetAuth).catch(()=>{wSent=''})}catch(_){}},700)}
 /* tapping a widget opens the app on that widget's league */
 async function widgetLaunch(){if(!HLW)return;try{const r=await HLW.takeLaunch(),c=r&&r.code;if(c&&c!==CODE&&recent().some(x=>x.code===c))switchLeague(c)}catch(_){}}
 

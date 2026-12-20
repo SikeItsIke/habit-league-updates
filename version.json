@@ -1,14 +1,1 @@
-{
-  "web": {
-    "ver": 130,
-    "url": "https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/app/index.html",
-    "minApk": 3,
-    "notes": "Weeks now run Monday to Sunday."
-  },
-  "apk": {
-    "code": 4,
-    "name": "1.3",
-    "url": "https://github.com/SikeItsIke/habit-league-updates/raw/main/apk/HabitLeague-1.3.apk",
-    "notes": "Home-screen widgets can now show any league you're in: just tap one from the list."
-  }
-}
+{"web":{"ver":140,"url":"https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/app/index.html","minApk":3,"notes":"Widgets now get your leagues, admin alerts, and a chat box that wraps as you type."},"apk":{"code":4,"name":"1.3","url":"https://github.com/SikeItsIke/habit-league-updates/raw/main/apk/HabitLeague-1.3.apk","notes":"Home-screen widgets can now show any league you're in: just tap one from the list."}}
