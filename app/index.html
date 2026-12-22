@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=160,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=170,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1967,11 +1967,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='1.6';
+const APP_VER='1.7';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=160;
+const WEB_VER=170;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2045,7 +2045,7 @@ $('stm').addEventListener('click',e=>{if(e.target.id==='stm'||e.target.closest('
 $('ncrem').addEventListener('change',e=>{ls.set('hl-remind',e.target.checked);remSig='';
   if(!e.target.checked&&NATIVE&&NP.LocalNotifications)NP.LocalNotifications.cancel({notifications:[{id:1001},{id:1002}]}).catch(()=>{});render()});
 $('stbuzz').addEventListener('change',e=>{ls.set('hl-buzz',e.target.checked);if(e.target.checked)buzz(18)});
-$('signout').addEventListener('click',async()=>{$('lgm').hidden=true;$('stm').hidden=true;try{if(HLW&&typeof HLW.setAuth==='function'){wAuthSig='none';HLW.setAuth({data:''})}}catch(_){}unlisten();CODE='';T=null;ls.set('hl-code','');setHash('');try{await firebase.auth().signOut()}catch(_){}render()});
+$('signout').addEventListener('click',async()=>{$('lgm').hidden=true;$('stm').hidden=true;try{const u=authUser||(window.firebase&&firebase.auth().currentUser),k=ls.get('hl-pushkey');if(u&&k&&fb)await fb.ref(`pushtok/${u.uid}/${k}`).remove();pushOn=false;pushStarted=false}catch(_){}try{if(HLW&&typeof HLW.setAuth==='function'){wAuthSig='none';HLW.setAuth({data:''})}}catch(_){}unlisten();CODE='';T=null;ls.set('hl-code','');setHash('');try{await firebase.auth().signOut()}catch(_){}render()});
 $('lgm').addEventListener('click',async e=>{
   if(e.target.id==='lgm'||e.target.closest('.cls')){closeLeague();return}
   if(e.target.id==='lgcopy'){const url=location.href.split('#')[0]+'#'+CODE;try{await navigator.clipboard.writeText(url);e.target.textContent='Link copied'}catch(_){e.target.textContent='Code: '+CODE}setTimeout(()=>{const b=$('lgcopy');if(b)b.textContent='Copy invite link'},2000)}
@@ -2283,7 +2283,7 @@ function notify(title,body,tag,extra){
 }
 /* ---------- chat notifications: public chat and private messages ---------- */
 const chatPref=()=>({pub:true,dm:true,cheer:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
-function setChatPref(k,v){const all=ls.get('hl-chatnotif')||{};all[CODE]={...chatPref(),[k]:v};ls.set('hl-chatnotif',all);try{widgetAuth()}catch(_){}}
+function setChatPref(k,v){const all=ls.get('hl-chatnotif')||{};all[CODE]={...chatPref(),[k]:v};ls.set('hl-chatnotif',all);try{widgetAuth();pushPrefsSync()}catch(_){}}
 let wantChat=null;
 /* tapping a notification or the banner opens that chat, switching league first if needed */
 function openFromNotif(x){
@@ -2384,9 +2384,30 @@ const HLW=(()=>{try{if(!NATIVE||!window.Capacitor)return null;const C=window.Cap
   if(C.registerPlugin)return C.registerPlugin('HLWidget')}catch(_){}return null})();
 /* hand the widgets your sign-in so they can refresh themselves every ~15 minutes while the app is closed (needs app 1.4+) */
 let wAuthSig='';
+/* ---------- instant push (app 1.7+): register this phone with Firebase Cloud Messaging so messages arrive within seconds ---------- */
+let pushOn=false,pushStarted=false,pushPrefSig='';
+const PUSH=()=>NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;
+async function pushSetup(){
+  const P=PUSH();if(!P||!ONLINE||!fb||pushStarted)return;
+  const u=authUser||(window.firebase&&firebase.auth().currentUser);if(!u||!u.uid)return;pushStarted=true;
+  try{
+    P.addListener('registration',async t=>{const tok=t&&t.value;if(!tok)return;
+      const k=tok.replace(/[^A-Za-z0-9_-]/g,'').slice(-40);
+      try{await fb.ref(`pushtok/${u.uid}/${k}`).set({t:tok,at:Date.now()});pushOn=true;ls.set('hl-pushkey',k);pushPrefsSync();widgetAuth()}catch(_){}});
+    P.addListener('registrationError',()=>{pushOn=false});
+    P.addListener('pushNotificationActionPerformed',a=>{try{const d=(a&&a.notification&&a.notification.data)||{};openFromNotif(d.dm?{code:d.code,dm:d.dm}:{code:d.code,chat:'pub'})}catch(_){}});
+    P.addListener('pushNotificationReceived',()=>{}); /* app is open: its own banner already shows the message */
+    const st=await P.checkPermissions();let r=st.receive;if(r==='prompt'||r==='prompt-with-rationale')r=(await P.requestPermissions()).receive;
+    if(r==='granted')await P.register();else pushStarted=false;
+  }catch(_){pushStarted=false}}
+/* the server reads these to respect the Settings switches (public chat, private messages) */
+function pushPrefsSync(){if(!pushOn||!fb)return;const u=authUser||(window.firebase&&firebase.auth().currentUser);if(!u||!u.uid)return;
+  const all=ls.get('hl-chatnotif')||{},out={};[...new Set([...recent().map(r=>r.code),CODE].filter(Boolean))].forEach(c=>{const p=all[c]||{};out[c]={pub:p.pub!==false,dm:p.dm!==false}});
+  const sig=JSON.stringify(out);if(sig===pushPrefSig)return;pushPrefSig=sig;
+  fb.ref(`pushpref/${u.uid}`).set(out).catch(()=>{pushPrefSig=''})}
 function widgetAuth(){if(!HLW||typeof HLW.setAuth!=='function')return;let a='';
-  try{const u=ONLINE&&window.firebase&&firebase.auth().currentUser;if(u&&u.refreshToken&&FIREBASE_CONFIG)a=JSON.stringify({apiKey:FIREBASE_CONFIG.apiKey,db:FIREBASE_CONFIG.databaseURL,uid:u.uid,refresh:u.refreshToken,prefs:ls.get('hl-chatnotif')||{}})}catch(_){}
-  const sig=a?JSON.parse(a).uid+'|'+JSON.parse(a).refresh.slice(-12)+'|'+JSON.stringify(JSON.parse(a).prefs):'none';if(sig===wAuthSig)return;wAuthSig=sig;
+  try{const u=ONLINE&&window.firebase&&firebase.auth().currentUser;if(u&&u.refreshToken&&FIREBASE_CONFIG)a=JSON.stringify({apiKey:FIREBASE_CONFIG.apiKey,db:FIREBASE_CONFIG.databaseURL,uid:u.uid,refresh:u.refreshToken,prefs:ls.get('hl-chatnotif')||{},push:pushOn})}catch(_){}
+  const sig=a?JSON.parse(a).uid+'|'+JSON.parse(a).refresh.slice(-12)+'|'+JSON.stringify(JSON.parse(a).prefs)+'|'+pushOn:'none';if(sig===wAuthSig)return;wAuthSig=sig;
   try{Promise.resolve(HLW.setAuth({data:a})).catch(()=>{wAuthSig=''})}catch(_){wAuthSig=''}}
 function widgetSnap(code){
   code=code||CODE;if(!T||!code||!T.config||!P()[ME.id])return null;const cur=code===CODE;
@@ -2403,7 +2424,7 @@ function widgetSnapAll(){const out={},keep=T;
     memoClear();T=d;try{const sn=widgetSnap(r.code);if(sn)out[r.code]=sn}catch(_){}finally{T=keep;memoClear()}});
   return out}
 let wSent='',wTimer=0;
-function widgetSync(){
+function widgetSync(){try{pushSetup();pushPrefsSync()}catch(_){}
   if(!HLW)return;clearTimeout(wTimer);
   wTimer=setTimeout(()=>{try{
     const all=ls.get('hl-wsnap')||{},sn=widgetSnap(),keep=new Set([CODE,...recent().map(r=>r.code)].filter(Boolean));
@@ -2596,6 +2617,7 @@ if(!ONLINE)status('Demo mode: the other players are sample rivals with made-up c
     }else render();
   }catch(e){const c=CODE&&ls.get('hl-cache-'+CODE);if(c){T=c;status('Offline: showing the copy saved on this device.')}else status('Could not reach the league server. '+e.message);render()}
   widgetLaunch();
+  try{pushSetup()}catch(_){}
   try{localStorage.removeItem('hl-ota-pending')}catch(_){}
   try{cancelReadyNotice()}catch(_){}
   setTimeout(()=>checkUpdates(false),4000);
