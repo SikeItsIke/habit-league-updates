@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=180,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=190,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -252,12 +252,14 @@ ol.lb{list-style:none;margin:0;padding:0}
     <div class="hd"><h2 id="chtitle">Chat</h2><div class="seg cseg" id="cseg" role="tablist"><button type="button" role="tab" data-cm="pub" aria-selected="true">Everyone</button><button type="button" role="tab" data-cm="dm" aria-selected="false">Private<i class="badge" id="dmbadge" hidden></i></button></div></div>
     <div class="dmhead" id="dmhead" hidden><button type="button" id="dmback" class="lnk2">&larr; All private chats</button><span id="dmwho"></span></div>
     <p class="mut cnote" id="cnote"></p>
-    <div class="chsel" id="chselw" hidden><label for="chsel" class="sr">Cheer someone on</label><select id="chsel"></select></div>
+    <div class="chsel" id="chselw" hidden><button type="button" id="chbtn" class="chbtn" aria-haspopup="true" aria-expanded="false" aria-controls="chpop">👏 Cheer</button><div class="chpop" id="chpop" role="menu" aria-label="Cheer someone on" hidden></div></div>
+    <div class="tyhead" id="tyhead"><span id="tyt">Chat</span><button type="button" id="tydone" class="tydone">Done</button></div>
     <div id="dmlist" hidden></div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="taunts" id="taunts" hidden></div>
+    <div class="creply" id="creply" hidden><span class="crq"><b id="crwho"></b><span id="crtxt"></span></span><button type="button" id="crx" class="crx" aria-label="Cancel reply">✕</button></div>
     <div class="cedit" id="cedit" hidden><span>✏️ Editing your message</span><button type="button" id="ceditx">Cancel</button></div>
-    <div class="cmp" id="cmp"><textarea id="cin" rows="1" maxlength="500" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone" aria-label="Message"></textarea><button type="button" id="csend">Send</button></div>
+    <div class="cmp" id="cmp"><textarea id="cin" rows="1" maxlength="500" autocomplete="on" autocorrect="on" spellcheck="true" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone" aria-label="Message"></textarea><button type="button" id="csend">Send</button></div>
   </section>
   <section class="card" id="seas">
     <div class="hd"><h2>Your season</h2><p class="mut" id="smeta"></p></div>
@@ -612,6 +614,7 @@ button.pl:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
       <label class="tgl"><input type="checkbox" id="ncpub"><span id="ncpubl">Public chat messages</span></label>
       <label class="tgl" id="ncdmw"><input type="checkbox" id="ncdm"><span>Private messages</span></label>
       <label class="tgl"><input type="checkbox" id="nccheer"><span>When someone cheers you</span></label>
+      <label class="tgl"><input type="checkbox" id="ncev"><span>Big moments: getting passed, taking the lead, week results, habit changes</span></label>
       <label class="tgl"><input type="checkbox" id="ncrem"><span>Evening check-in reminders (8 PM and 10 PM)</span></label>
       <div id="ncadm" hidden><h4 class="adh">🛡️ Admin alerts</h4><p class="mut">Only admins get these. They come in marked "Admin" so you can tell them apart.</p>
       <label class="tgl"><input type="checkbox" id="ncasg"><span>New habit suggestions to approve</span></label>
@@ -1715,8 +1718,8 @@ $('wtap').addEventListener('pointerleave',()=>{WR.paused=false});
 document.addEventListener('keydown',e=>{if($('wr').hidden)return;
   if(e.key==='Escape')closeWrapped();else if(e.key==='ArrowRight')wShow(WR.i+1);else if(e.key==='ArrowLeft')wShow(WR.i-1);else if(e.key===' '){e.preventDefault();WR.paused=!WR.paused}});
 
-let msgAct=null,editId=null;
-function go(v){if(v!=='chat'&&editId)endEdit(true);msgAct=null;view=v;render();window.scrollTo({top:0});['app','setup'].forEach(i=>{$(i).scrollTop=0})}
+let msgAct=null,editId=null,replyTo=null,flashMid=null,flashT=0;
+function go(v){if(v!=='chat'&&editId)endEdit(true);msgAct=null;const pv=view;view=v;try{closeCheer()}catch(_){}render();try{motionView(pv,v)}catch(_){}window.scrollTo({top:0});['app','setup'].forEach(i=>{$(i).scrollTop=0})}
 $('seg').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;sub[view]=+b.dataset.sub;render();['app','setup'].forEach(i=>{$(i).scrollTop=0})});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v)});
 $('today').addEventListener('click',e=>{
@@ -1813,17 +1816,15 @@ function receipt(ms){
 function chat(){
   if(V1()){chatMode='pub';dmWith=null}
   const onChat=view==='chat';
-  if(onChat&&chatMode==='pub'){const m=pubMsgs();if(m.length){markSeen('pub',m.at(-1).at);seenWrite('pubseen/'+ME.id,m.at(-1).at)}}
-  if(onChat&&chatMode==='dm'&&dmWith){const m=dmMsgs(dmWith);if(m.length){markSeen('dm:'+dmWith,m.at(-1).at);seenWrite(`dmbox/${dmWith}/${ME.id}/seen`,m.at(-1).at)}}
+  if(onChat&&chatMode==='pub'){const m=pubMsgs();if(m.length){markSeen('pub',m.at(-1).at);seenWrite('pubseen/'+ME.id,m.at(-1).at)}if(!document.hidden)clearNotifs('chat-'+CODE)}
+  if(onChat&&chatMode==='dm'&&dmWith){const m=dmMsgs(dmWith);if(m.length){markSeen('dm:'+dmWith,m.at(-1).at);seenWrite(`dmbox/${dmWith}/${ME.id}/seen`,m.at(-1).at)}if(!document.hidden)clearNotifs('dm-'+CODE+'-'+dmWith)}
   const up=unreadPub(),ud=unreadDmAll(),tot=up+ud;
   $('chbadge').hidden=!tot;$('chbadge').textContent=tot>9?'9+':tot;
   $('dmbadge').hidden=!ud;$('dmbadge').textContent=ud>9?'9+':ud;
   if(!onChat)return;
   $('cseg').hidden=V1();$('taunts').hidden=true;
   {const show=chatMode==='pub'&&!dmWith,others=roster().filter(id=>id!==ME.id);$('chselw').hidden=!show||!others.length;
-   if(show&&document.activeElement!==$('chsel')){const d=today(),left=others.filter(id=>!cheeredBy(d,id,ME.id));
-     $('chsel').innerHTML=`<option value="">👏 Cheer…${left.length?'':' (everyone cheered today)'}</option>`+(others.length>1?`<option value="*" ${left.length?'':'disabled'}>Everyone${left.length&&left.length<others.length?' else ('+left.length+')':''}</option>`:'')+
-       others.map(id=>`<option value="${esc(id)}" ${cheeredBy(d,id,ME.id)?'disabled':''}>${esc(name(id))}${cheeredBy(d,id,ME.id)?' · cheered ✓':''}</option>`).join('')}}
+   if(show){cheerLabel();const cp=$('chpop');if(!cp.hidden&&!cp.classList.contains('out')){const h=cheerRows();if(cp.dataset.h!==h){cp.innerHTML=h;cp.dataset.h=h}}}else if(!$('chpop').hidden)closeCheer()}
   $('cseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.cm===chatMode));
   const list=chatMode==='dm'&&!dmWith;
   $('dmlist').hidden=!list;$('msgs').hidden=list;$('cmp').hidden=list;$('dmhead').hidden=!(chatMode==='dm'&&dmWith);
@@ -1841,7 +1842,7 @@ function chat(){
   const box=$('msgs'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40,ms=chatMode==='pub'?pubMsgs():dmMsgs(dmWith);
   let prev=null;const rc=receipt(ms);
   box.innerHTML=ms.length?ms.map(m=>{const mine=m.by===ME.id,same=prev&&prev.by===m.by&&m.at-prev.at<5*60e3;prev=m;
-    return `<div class="msg ${mine?'me':''} ${same?'cont':''}">${!mine&&!same&&chatMode==='pub'?`<span class="mn" style="color:${pc(m.by)}">${esc(name(m.by))}</span>`:''}<div class="bub${editId&&editId.id===m.id?' editing':''}" data-mid="${esc(m.id)}" style="${mine?`background:${pc(ME.id)}`:''}">${esc(m.text)}</div>${same?(m.ed?'<span class="med">edited</span>':''):`<span class="mt">${esc(tm(m.at))}${m.ed?' · edited':''}</span>`}${mine&&msgAct===m.id&&!editId?`<button type="button" class="medit" data-edit="${esc(m.id)}">✏️ Edit</button>`:''}${rc&&rc.id===m.id?`<span class="rc ${rc.seen?'sn':''}">${esc(rc.txt)}</span>`:''}</div>`}).join(''):`<p class="mut empty">${chatMode==='pub'?'No messages yet. Start the conversation.':'No messages yet. Say hi to '+esc(name(dmWith))+'.'}</p>`;
+    return `<div class="msg ${mine?'me':''} ${same?'cont':''}">${!mine&&!same&&chatMode==='pub'?`<span class="mn" style="color:${pc(m.by)}">${esc(name(m.by))}</span>`:''}<div class="bub${editId&&editId.id===m.id?' editing':''}${flashMid===m.id?' flash':''}" data-mid="${esc(m.id)}" style="${mine?`background:${pc(ME.id)}`:''}">${m.re&&m.re.id?`<button type="button" class="rq" data-jump="${esc(m.re.id)}" style="--qc:${pc(m.re.by)}"><b>${esc(m.re.by===ME.id?'You':name(m.re.by))}</b><span>${esc(String(m.re.t||'').slice(0,90))}</span></button>`:''}${esc(m.text)}</div>${same?(m.ed?'<span class="med">edited</span>':''):`<span class="mt">${esc(tm(m.at))}${m.ed?' · edited':''}</span>`}${mine&&msgAct===m.id&&!editId?`<button type="button" class="medit" data-edit="${esc(m.id)}">✏️ Edit</button>`:''}${rc&&rc.id===m.id?`<span class="rc ${rc.seen?'sn':''}">${esc(rc.txt)}</span>`:''}</div>`}).join(''):`<p class="mut empty">${chatMode==='pub'?'No messages yet. Start the conversation.':'No messages yet. Say hi to '+esc(name(dmWith))+'.'}</p>`;
   if(atEnd||box.dataset.k!==chatMode+(dmWith||'')){box.scrollTop=box.scrollHeight;box.dataset.k=chatMode+(dmWith||'')}
 }
 const BOTREPLY=['Haha nice','Let\'s go! Keep that streak alive','I\'m coming for 1st place this week','Same, almost done with mine today','Good luck this week!','You\'re on fire'];
@@ -1862,6 +1863,7 @@ function sendMsg(){
   if(editId){saveEdit();return}
   const t=$('cin').value.trim().slice(0,500);if(!t)return;
   const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),msg={by:ME.id,text:t,at:Date.now()};
+  if(replyTo&&replyTo.mode===chatMode&&replyTo.w===dmWith)msg.re={id:replyTo.id,by:replyTo.by,t:replyTo.t};endReply();
   if(chatMode==='pub'&&V1()&&!ONLINE){const o=rv();if(o&&P()[o].bot)setTimeout(()=>{if(!T||!P()[o])return;put('pubseen/'+o,{at:msg.at,t:Date.now()});const rid='r'+Date.now().toString(36);put('chat/'+rid,{by:o,text:BOTREPLY[Math.floor(Math.random()*BOTREPLY.length)],at:Date.now()})},1400)}
   if(chatMode==='pub'){put('chat/'+id,msg);if(!ONLINE){const bs=roster().filter(i=>P()[i].bot).sort(()=>Math.random()-.5).slice(0,3);bs.forEach((i,n)=>setTimeout(()=>{if(T&&P()[i])put('pubseen/'+i,{at:msg.at,t:Date.now()})},900+n*900))}}
   else if(dmWith){const w=dmWith,mm={...msg,to:w};put(`dmbox/${ME.id}/${w}/m/${id}`,mm);put(`dmbox/${w}/${ME.id}/m/${id}`,mm);
@@ -1876,14 +1878,11 @@ $('msgs').addEventListener('click',e=>{const c=e.target.closest('[data-mc]');if(
   const b=e.target.closest('.bub[data-mid]');if(!b)return;
   if(b.closest('.msg.me')&&!editId){msgAct=msgAct===b.dataset.mid?null:b.dataset.mid;render()}
   if(chatMode!=='pub')return;const now=Date.now();if(lastTap.id===b.dataset.mid&&now-lastTap.t<350){toggleMsgCheer(b.dataset.mid);lastTap={id:null,t:0}}else lastTap={id:b.dataset.mid,t:now}});
-$('cseg').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;if(editId)endEdit(true);msgAct=null;chatMode=b.dataset.cm;dmWith=null;render()});
+$('cseg').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;if(editId)endEdit(true);endReply();msgAct=null;chatMode=b.dataset.cm;dmWith=null;render()});
 $('ceditx').addEventListener('click',()=>{endEdit(true);render()});
-$('chsel').addEventListener('change',e=>{const v=e.target.value,d=today();if(!v)return;
-  const who=v==='*'?roster().filter(id=>id!==ME.id&&!cheeredBy(d,id,ME.id)):[v].filter(id=>P()[id]&&!cheeredBy(d,id,ME.id));
-  who.forEach(id=>put(`cheers/${d}/${id}/${ME.id}`,Date.now()));e.target.value='';e.target.blur();buzz(18);
-  if(who.length)toast(v==='*'?`👏 You cheered ${who.length===1?name(who[0]):'everyone ('+who.length+')'}`:`👏 You cheered ${name(v)}`);render()});
+
 $('dmlist').addEventListener('click',e=>{const c=e.target.closest('[data-cheer]');if(c){toggleCheer(c.dataset.cheer);return}const b=e.target.closest('[data-dm]');if(!b)return;dmWith=b.dataset.dm;render();$('cin').focus()});
-$('dmback').addEventListener('click',()=>{if(editId)endEdit(true);msgAct=null;dmWith=null;render()});
+$('dmback').addEventListener('click',()=>{if(editId)endEdit(true);endReply();msgAct=null;dmWith=null;render()});
 $('csend').addEventListener('click',sendMsg);
 $('taunts').addEventListener('click',e=>{const b=e.target.closest('[data-taunt]');if(!b)return;$('cin').value=b.dataset.taunt;sendMsg();buzz(15)});
 $('vscard').addEventListener('click',e=>{const p=e.target.closest('[data-pid]');if(p){openPlayer(p.dataset.pid);return}const c=e.target.closest('[data-cheer]');if(c)toggleCheer(c.dataset.cheer)});
@@ -1969,11 +1968,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='1.8';
+const APP_VER='1.9';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=180;
+const WEB_VER=190;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -1992,7 +1991,7 @@ async function checkUpdates(manual){
     if(w&&+w.ver>have&&!bad.includes(+w.ver)&&(!NATIVE||!w.minApk||code>=+w.minApk)){
       const h=await (await fetch(w.url+'?t='+Date.now(),{cache:'no-store'})).text();
       if(h.includes('const WEB_VER='+(+w.ver)+';')&&h.includes('var B='+(+w.ver)+',')&&/<\/html>\s*$/.test(h)){
-        try{localStorage.setItem('hl-ota-html',h);localStorage.setItem('hl-ota-ver',String(+w.ver))}catch(_){}}}
+        try{localStorage.setItem('hl-ota-html',h);localStorage.setItem('hl-ota-ver',String(+w.ver));localStorage.setItem('hl-ota-notes',String(w.notes||''))}catch(_){}}}
     if(nu.state!=='big'&&(+localStorage.getItem('hl-ota-ver')||0)>WEB_VER){nu.state='ready';readyNotice(+localStorage.getItem('hl-ota-ver'))}
     upd=nu;ls.set('hl-upd-checked',Date.now());
   }catch(_){upd={state:'error'}}
@@ -2249,7 +2248,7 @@ function step(dir){
   if(SP&&matchMedia('(max-width:700px)').matches){const nk=k+dir;if(nk>=0&&nk<SP.length){sub[view]=nk;render();slideIn(dir);return}}
   const i=TB.indexOf(view)+dir;if(i<0||i>=TB.length)return;
   const nv=TB[i],SN=subsOf(nv);if(SN)sub[nv]=dir>0?0:SN.length-1;
-  go(nv);slideIn(dir);buzz(8);
+  go(nv);buzz(8);
 }
 function slideIn(dir){['app','setup'].forEach(id=>{const e=$(id);if(!e||e.hidden)return;e.classList.remove('sl-l','sl-r');void e.offsetWidth;e.classList.add(dir>0?'sl-l':'sl-r')})}
 function swipe(el,{h,down,ignore}){
@@ -2259,7 +2258,7 @@ function swipe(el,{h,down,ignore}){
   el.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Date.now()-st>800)return;
     if(h&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)h(dx<0?1:-1);else if(down&&dy>90&&dy>Math.abs(dx)*1.6)down()},{passive:true});
 }
-const noSwipe=e=>modalOpen()||!!e.target.closest('input,textarea,select,.slip,.cmp,.dots,.seg,.cseg,[data-noswipe]');
+const noSwipe=e=>modalOpen()||!!e.target.closest('input,textarea,select,.slip,.cmp,.dots,.seg,.cseg,[data-noswipe],.msg,.chpop');
 ['app','setup'].forEach(id=>swipe($(id),{h:step,ignore:noSwipe}));
 
 /* bottom sheets: drag down to close */
@@ -2284,7 +2283,7 @@ function notify(title,body,tag,extra){
     const n=new Notification(title,o);n.onclick=()=>{try{window.focus()}catch(_){}openFromNotif(extra||{});n.close()}}catch(_){}
 }
 /* ---------- chat notifications: public chat and private messages ---------- */
-const chatPref=()=>({pub:true,dm:true,cheer:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
+const chatPref=()=>({pub:true,dm:true,cheer:true,ev:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
 function setChatPref(k,v){const all=ls.get('hl-chatnotif')||{};all[CODE]={...chatPref(),[k]:v};ls.set('hl-chatnotif',all);try{widgetAuth();pushPrefsSync()}catch(_){}}
 let wantChat=null;
 /* tapping a notification or the banner opens that chat, switching league first if needed */
@@ -2319,13 +2318,14 @@ function chatNotify(pub,dms,prev){
       if(hid)notify(title,body,'dm-'+CODE+'-'+id,x);else msgPop(id,title,cut(m.text),x)})}
 }
 function notifSettings(){
-  const pr=chatPref(),st=permState().notif;$('ncpub').checked=pr.pub;$('ncdm').checked=pr.dm;$('nccheer').checked=pr.cheer;
+  const pr=chatPref(),st=permState().notif;$('ncpub').checked=pr.pub;$('ncdm').checked=pr.dm;$('nccheer').checked=pr.cheer;$('ncev').checked=pr.ev;
   $('ncdmw').hidden=V1();$('ncadm').hidden=!(isAdmin()&&!V1());['asg','ajoin','aidle','aend'].forEach(k=>{$('nca'+k.slice(1)).checked=pr[k]});$('ncpubl').textContent=V1()?'Messages in this 1v1':'Public chat';
   const off=st!=='granted';$('ncperm').hidden=!off||st==='unavailable'||st==='na';
   $('nsnote').textContent=off?(st==='denied'?"Notifications are blocked for Habit League. Turn them on in your phone's Settings → Apps → Habit League → Notifications.":'Allow notifications so new messages can reach you when the app is in the background.'):'On this phone, for this league. They arrive while Habit League is open or in the background.'}
 $('ncpub').addEventListener('change',e=>{setChatPref('pub',e.target.checked);buzz(10)});
 $('ncdm').addEventListener('change',e=>{setChatPref('dm',e.target.checked);buzz(10)});
 $('nccheer').addEventListener('change',e=>{setChatPref('cheer',e.target.checked);buzz(10)});
+$('ncev').addEventListener('change',e=>{setChatPref('ev',e.target.checked);buzz(10)});
 ['asg','ajoin','aidle','aend'].forEach(k=>$('nca'+k.slice(1)).addEventListener('change',e=>{setChatPref(k,e.target.checked);buzz(10)}));
 $('ncperm').addEventListener('click',async()=>{
   if(NATIVE){try{const r=await NP.LocalNotifications.requestPermissions();nativeNotif=r.display==='granted'?'granted':'denied'}catch(_){nativeNotif='unavailable'}}
@@ -2336,15 +2336,43 @@ function alertCheck(){
   if(!T||!CODE||!P()[ME.id])return;
   const{sw}=phase(),rk=rankOf(ME.id,sw),wo=weekOrder(sw),ahead=wo.slice(0,rk-1).map(x=>x.id);
   const cheers=cheersOn(today(),ME.id),pub=pubMsgs(),dms=roster().filter(id=>id!==ME.id).flatMap(id=>dmMsgs(id).filter(m=>m.by!==ME.id));
-  const snap={code:CODE,day:today(),rk,ahead,cheers,pub:pub.length?pub.at(-1).at:0,dm:dms.length?Math.max(...dms.map(m=>m.at)):0,sg:Object.keys(SG()),pl:roster(),pn:Object.fromEntries(roster().map(id=>[id,name(id)]))};
+  const snap={code:CODE,day:today(),rk,ahead,cheers,pub:pub.length?pub.at(-1).at:0,dm:dms.length?Math.max(...dms.map(m=>m.at)):0,sg:Object.keys(SG()),pl:roster(),pn:Object.fromEntries(roster().map(id=>[id,name(id)])),hb:Object.keys(H()),hn:Object.fromEntries(Object.entries(H()).map(([k,h])=>[k,h&&h.name])),adm:isAdmin(),lead:v1Lead()};
+  weeklyResult();
   if(!AL||AL.code!==CODE||AL.day!==today()){AL=snap;return}
   const hid=document.hidden;
-  if(!V1()&&rk>AL.rk){const who=ahead.find(id=>!AL.ahead.includes(id));if(who){const t=`${name(who)} just passed you. You're now ${ord(rk)} this week.`;if(hid)notify('You got passed',t,'pass',{code:CODE,view:'ranks'});else toast(t)}}
+  if(!V1()&&rk>AL.rk&&chatPref().ev){const who=ahead.find(id=>!AL.ahead.includes(id));if(who){const t=`${name(who)} just passed you. You're now ${ord(rk)} this week.`;if(hid)notify('You got passed',t,'pass',{code:CODE,view:'ranks'});else toast(t)}}
   const nc=cheers.filter(c=>!AL.cheers.includes(c));if(nc.length&&chatPref().cheer){const t=`${name(nc[0])}${nc.length>1?' and '+(nc.length-1)+' more':''} cheered you on 👏`,x={code:CODE,chat:V1()?'pub':'dm'};if(hid)notify('You got cheered',t,'cheer-'+CODE,x);else msgPop(nc[0],'You got cheered 👏',t,x)}
   chatNotify(pub,dms,AL);
   adminNotify(AL,snap);
+  memberNotify(AL,snap);
   AL=snap;
 }
+/* ---------- once you've seen a chat, its notifications leave your phone (ones the app showed, instant pushes, and background ones) ---------- */
+const jhash=t=>{let h=0;for(let i=0;i<t.length;i++)h=(Math.imul(31,h)+t.charCodeAt(i))|0;return h&0x7fffffff}; /* same id the background check uses */
+const notifCleared={};
+async function clearNotifs(tag){
+  if(!NATIVE||Date.now()-(notifCleared[tag]||0)<4000)return;notifCleared[tag]=Date.now();
+  try{const L=NP.LocalNotifications;if(L){const d=await L.getDeliveredNotifications();const mine=((d&&d.notifications)||[]).filter(n=>{const g=n.group||(n.extra&&n.extra.group)||'';return g==='hl-'+tag||n.id===jhash(tag)||n.tag===tag});
+      const ids=[...new Set([jhash(tag),...mine.map(n=>n.id)])];await L.removeDeliveredNotifications({notifications:ids.map(id=>({id}))})}}catch(_){}
+  try{const P=PUSH();if(P){const d=await P.getDeliveredNotifications();const mine=((d&&d.notifications)||[]).filter(n=>n.tag===tag||n.id===String(jhash(tag))||+n.id===jhash(tag));if(mine.length)await P.removeDeliveredNotifications({notifications:mine})}}catch(_){}}
+/* ---------- member alerts: only the big moments (taking 1st, the lead changing in a 1v1, week results, habit changes, becoming admin) ---------- */
+function v1Lead(){if(!V1())return 0;try{const h=v1Stats().hist.find(x=>x.cur);return h?Math.sign(h.a-h.b):0}catch(_){return 0}}
+function evSay(title,body,tag,x){if(!chatPref().ev)return;if(document.hidden)notify(title,body,'ev-'+tag+'-'+CODE,{code:CODE,...x});else toast(body)}
+function memberNotify(prev,now){
+  if(!prev)return;const lg=cfg().name;
+  if(!V1()&&now.rk===1&&prev.rk>1&&weekPts(ME.id,phase().sw)>0)evSay('You took 1st place 🏆',`You're now 1st in ${lg} this week. Hold on to it!`,'first',{view:'ranks'});
+  if(V1()&&prev.lead!==undefined&&now.lead!==prev.lead&&now.lead!==0){const o=rv();evSay(now.lead>0?'You took the lead ⚔️':`${name(o)} took the lead`,now.lead>0?`You're ahead of ${name(o)} this week.`:`${name(o)} just went ahead of you this week. Time to check in.`,'lead',{view:'ranks'})}
+  if(prev.hb&&!now.adm){const add=now.hb.filter(k=>!prev.hb.includes(k)),rm=prev.hb.filter(k=>!now.hb.includes(k));
+    if(add.length){const h=H()[add[0]]||{};evSay(add.length>1?add.length+' new habits':'New habit added',add.length>1?`${add.map(k=>(H()[k]||{}).name).filter(Boolean).join(', ')} were added in ${lg}.`:`"${h.name}" (+${clampPts(h.pts)}) is now a habit in ${lg}.`,'habit',{view:'today'})}
+    else if(rm.length)evSay('Habit removed',`"${(prev.hn||{})[rm[0]]||'A habit'}"${rm.length>1?' and '+(rm.length-1)+' more were':' was'} removed from ${lg}.`,'habit',{view:'today'})}
+  if(prev.adm===false&&now.adm===true&&!V1())evSay("You're now an admin 🛡️",`You can now edit habits and manage players in ${lg}.`,'adm',{view:'players'})}
+/* once a week ends, one notification with how you did (shown the first time the app sees the new week) */
+function weeklyResult(){
+  const k='hl-wkres-'+CODE,cur=key(wkStart(today())),last=ls.get(k);if(last===cur)return;ls.set(k,cur);if(!last)return;
+  if(V1()){const h=(v1Stats().hist||[]).filter(x=>!x.cur&&x.res!=='none').at(-1);if(!h)return;const o=rv();
+    evSay(h.res==='w'?'You won the week ⚔️🏆':h.res==='l'?`${name(o)} won the week`:'The week was a tie',`Final: You ${h.a} – ${h.b} ${name(o)}. A new week starts now.`,'week',{view:'season'});return}
+  const pw=phase().sw-1;if(pw<0)return;const r=rankOf(ME.id,pw),p=weekPts(ME.id,pw);if(!r)return;
+  evSay(r===1?'You won the week 🏆':`Week ${pw+1} results`,r===1?`You finished 1st in ${cfg().name} with ${p} pts!`:`You finished ${ord(r)} with ${p} pts. New week, fresh start.`,'week',{view:'season'})}
 /* ---------- admin alerts: things only an admin has to deal with. Marked "Admin" and grouped separately from player alerts ---------- */
 function adminSay(title,body,tag,x,by){
   const t='🛡️ Admin · '+title;
@@ -2622,6 +2650,7 @@ if(!ONLINE)status('Demo mode: the other players are sample rivals with made-up c
   try{pushSetup()}catch(_){}
   try{localStorage.removeItem('hl-ota-pending')}catch(_){}
   try{cancelReadyNotice()}catch(_){}
+  try{const lv=+ls.get('hl-lastver')||0;if(lv&&lv<WEB_VER){const n=localStorage.getItem('hl-ota-notes')||'';setTimeout(()=>{toast(`✨ Updated to ${verName(WEB_VER)}${n?': '+n:''}`)},1800)}ls.set('hl-lastver',WEB_VER)}catch(_){}
   setTimeout(()=>checkUpdates(false),4000);
 })();
 /* ================= WINTER THEME: lights, snowfall, critters (Settings → Winter theme) ================= */
@@ -2634,11 +2663,12 @@ const lightsSVG=()=>{const cols=['#ff4d5e','#ffd34d','#45e08f','#59b4ff','#ff8ad
 const treesSVG='<svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">'+[[20,40],[48,58],[80,34],[300,46],[330,62],[362,38],[388,52]].map(([x,h])=>`<path d="M${x} ${70-h} L${x-h*0.32} 70 L${x+h*0.32} 70Z" fill="#0d1c3f"/><path d="M${x} ${70-h} L${x-h*0.14} ${70-h*0.62} L${x+h*0.14} ${70-h*0.62}Z" fill="#e8f2ff" opacity=".85"/>`).join('')+'</svg>';
 
 const CRITTERS={
-  bunny:{w:58,h:52,speed:70,hop:20,hopRate:6.5,svg:`<svg width="58" height="52" viewBox="0 0 64 56"><ellipse class="ear" cx="43" cy="12" rx="3.8" ry="11" fill="#fff" stroke="#d5deec" stroke-width="1.2" transform="rotate(-12 43 22)"/><ellipse cx="43" cy="13" rx="1.7" ry="7.5" fill="#ffb7c9" transform="rotate(-12 43 22)"/><ellipse class="ear" cx="50" cy="12" rx="3.8" ry="11" fill="#fff" stroke="#d5deec" stroke-width="1.2" transform="rotate(14 50 22)"/><ellipse cx="50" cy="13" rx="1.7" ry="7.5" fill="#ffb7c9" transform="rotate(14 50 22)"/><circle cx="12" cy="37" r="6" fill="#fff" stroke="#d5deec" stroke-width="1.2"/><ellipse cx="29" cy="38" rx="19" ry="13.5" fill="#fff" stroke="#d5deec" stroke-width="1.2"/><ellipse cx="22" cy="50" rx="9" ry="3.6" fill="#fff" stroke="#d5deec" stroke-width="1.2"/><circle cx="46" cy="28" r="11" fill="#fff" stroke="#d5deec" stroke-width="1.2"/><ellipse cx="39" cy="50" rx="6" ry="3" fill="#fff" stroke="#d5deec" stroke-width="1.2"/><circle cx="50" cy="25.5" r="2" fill="#1b2340"/><circle cx="50.6" cy="24.8" r=".6" fill="#fff"/><ellipse cx="56.2" cy="30" rx="1.8" ry="1.4" fill="#ff8fab"/><circle cx="51" cy="31.5" r="2.4" fill="#ffd0dc" opacity=".8"/></svg>`},
+  bunny:{w:58,h:52,speed:70,hop:20,hopRate:6.5,svg:`<svg width="58" height="52" viewBox="0 0 64 56"><ellipse class="ear" cx="43" cy="12" rx="3.8" ry="11" fill="#fff" stroke="#93a6c4" stroke-width="1.5" transform="rotate(-12 43 22)"/><ellipse cx="43" cy="13" rx="1.7" ry="7.5" fill="#ffb7c9" transform="rotate(-12 43 22)"/><ellipse class="ear" cx="50" cy="12" rx="3.8" ry="11" fill="#fff" stroke="#93a6c4" stroke-width="1.5" transform="rotate(14 50 22)"/><ellipse cx="50" cy="13" rx="1.7" ry="7.5" fill="#ffb7c9" transform="rotate(14 50 22)"/><circle cx="12" cy="37" r="6" fill="#fff" stroke="#93a6c4" stroke-width="1.5"/><ellipse cx="29" cy="38" rx="19" ry="13.5" fill="#fff" stroke="#93a6c4" stroke-width="1.5"/><ellipse cx="22" cy="50" rx="9" ry="3.6" fill="#fff" stroke="#93a6c4" stroke-width="1.5"/><circle cx="46" cy="28" r="11" fill="#fff" stroke="#93a6c4" stroke-width="1.5"/><ellipse cx="39" cy="50" rx="6" ry="3" fill="#fff" stroke="#93a6c4" stroke-width="1.5"/><circle cx="50" cy="25.5" r="2" fill="#1b2340"/><circle cx="50.6" cy="24.8" r=".6" fill="#fff"/><ellipse cx="56.2" cy="30" rx="1.8" ry="1.4" fill="#ff8fab"/><circle cx="51" cy="31.5" r="2.4" fill="#ffd0dc" opacity=".8"/></svg>`},
   fox:{w:78,h:52,speed:120,hop:7,hopRate:10,svg:`<svg width="78" height="52" viewBox="0 0 84 56"><path class="tail" d="M24 34 C8 30 2 18 6 10 C10 22 18 26 28 28Z" fill="#e8712c"/><path d="M6 10 C4 15 5 19 9 22 C8 17 8 13 6 10Z" fill="#fff"/><ellipse cx="40" cy="35" rx="19" ry="11" fill="#e8712c"/><path d="M48 30 C54 34 54 42 47 45 C44 40 44 34 48 30Z" fill="#fff4ea"/><rect x="28" y="42" width="4.4" height="11" rx="2" fill="#3a2418"/><rect x="36" y="43" width="4.4" height="10" rx="2" fill="#3a2418"/><rect x="47" y="42" width="4.4" height="11" rx="2" fill="#3a2418"/><rect x="54" y="42" width="4.4" height="11" rx="2" fill="#3a2418"/><path d="M52 22 L74 28 L60 36 Z" fill="#e8712c"/><path d="M66 28 L74 28 L68 33Z" fill="#fff4ea"/><circle cx="74" cy="28" r="2" fill="#1b1b1b"/><path class="ear" d="M54 23 L55 10 L62 20Z" fill="#e8712c"/><path d="M55.5 20 L56 13 L60 19Z" fill="#3a2418"/><path class="ear" d="M60 24 L64 12 L68 23Z" fill="#d9621f"/><circle cx="62.5" cy="26" r="1.9" fill="#1b1b1b"/><circle cx="63.1" cy="25.4" r=".55" fill="#fff"/><ellipse cx="56" cy="30" rx="6" ry="7" fill="#e8712c"/></svg>`},
-  snowman:{w:56,h:74,speed:42,hop:26,hopRate:3.2,svg:`<svg width="56" height="74" viewBox="0 0 56 74"><path class="arm" d="M14 36 L2 26 M6 30 L3 33" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M42 36 L54 28 M50 30.5 L53 34" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="28" cy="56" r="16" fill="#fbfdff" stroke="#cbd8ea" stroke-width="1.4"/><circle cx="28" cy="35" r="11.5" fill="#fbfdff" stroke="#cbd8ea" stroke-width="1.4"/><circle cx="28" cy="50" r="1.8" fill="#26304d"/><circle cx="28" cy="58" r="1.8" fill="#26304d"/><circle cx="28" cy="34" r="1.6" fill="#26304d"/><circle cx="28" cy="40" r="1.6" fill="#26304d"/><path d="M17 26 Q28 31 39 26 L39 30 Q28 35 17 30Z" fill="#e0344b"/><path d="M34 29 L39 40 L34.5 40.5 L31 30Z" fill="#c5263b"/><circle cx="28" cy="18" r="9" fill="#fbfdff" stroke="#cbd8ea" stroke-width="1.4"/><circle cx="24.8" cy="16" r="1.4" fill="#26304d"/><circle cx="31.2" cy="16" r="1.4" fill="#26304d"/><path d="M28 18.5 L37 20 L28 21Z" fill="#ff8a1e"/><path d="M24 22.5 Q28 25 32 22.5" stroke="#26304d" stroke-width="1.1" fill="none" stroke-linecap="round"/><g class="hat"><rect x="18" y="8" width="20" height="2.6" rx="1.2" fill="#1d2233"/><rect x="21" y="-3" width="14" height="11.5" rx="1.6" fill="#1d2233"/><rect x="21" y="4.6" width="14" height="2.4" fill="#e0344b"/></g></svg>`}
+  snowman:{w:56,h:74,speed:42,hop:26,hopRate:3.2,svg:`<svg width="56" height="74" viewBox="0 0 56 74"><path class="arm" d="M14 36 L2 26 M6 30 L3 33" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M42 36 L54 28 M50 30.5 L53 34" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="28" cy="56" r="16" fill="#fbfdff" stroke="#93a6c4" stroke-width="1.6"/><circle cx="28" cy="35" r="11.5" fill="#fbfdff" stroke="#93a6c4" stroke-width="1.6"/><circle cx="28" cy="50" r="1.8" fill="#26304d"/><circle cx="28" cy="58" r="1.8" fill="#26304d"/><circle cx="28" cy="34" r="1.6" fill="#26304d"/><circle cx="28" cy="40" r="1.6" fill="#26304d"/><path d="M17 26 Q28 31 39 26 L39 30 Q28 35 17 30Z" fill="#e0344b"/><path d="M34 29 L39 40 L34.5 40.5 L31 30Z" fill="#c5263b"/><circle cx="28" cy="18" r="9" fill="#fbfdff" stroke="#93a6c4" stroke-width="1.6"/><circle cx="24.8" cy="16" r="1.4" fill="#26304d"/><circle cx="31.2" cy="16" r="1.4" fill="#26304d"/><path d="M28 18.5 L37 20 L28 21Z" fill="#ff8a1e"/><path d="M24 22.5 Q28 25 32 22.5" stroke="#26304d" stroke-width="1.1" fill="none" stroke-linecap="round"/><g class="hat"><rect x="18" y="8" width="20" height="2.6" rx="1.2" fill="#1d2233"/><rect x="21" y="-3" width="14" height="11.5" rx="1.6" fill="#1d2233"/><rect x="21" y="4.6" width="14" height="2.4" fill="#e0344b"/></g></svg>`}
 };
-const SNOWMAN_LINES=['Brrr! ❄️','Checked in today? ⛄','Snow way you skip today!','Chill streak 😎','Ice to see you!','Have an ice day 🧊','Let it snow, let it grow 📈'];
+const CRIT_TALK={snowman:{who:'Frosty',face:'⛄',lines:['Brrr! Did you check in today?','Snow way you skip today!','Keep that streak frosty 😎','Ice to see you!','Have an ice day 🧊','Let it snow, let it grow 📈']},bunny:{who:'Clover',face:'🐰',lines:['Eep! Hi there!','Hop to it, champ!','Boing! Streak power!','Carrots for the winner 🥕','You found me! ❄️']},fox:{who:'Ember',face:'🦊',lines:['Can’t catch me!','Too slow! 🏃','Sneaky fox, sneaky habits','Out-fox your rivals!','*pounce!*']}};
+function critSay(el,kind){const c=CRIT_TALK[kind];const line=c.lines[Math.floor(Math.random()*c.lines.length)];const b=document.createElement('div');b.className='wbubble k-'+kind;b.innerHTML=`<span class="wbf">${c.face}</span><span class="wbt"><b>${c.who}</b><span class="wbl"></span></span>`;W.layer.appendChild(b);const k=el._k;if(k){if(k.bub)k.bub.remove();k.bub=b}const L=b.querySelector('.wbl');let i=0;const tick=()=>{if(!b.isConnected)return;L.textContent=line.slice(0,++i);if(i<line.length)setTimeout(tick,26)};setTimeout(tick,140);setTimeout(()=>{b.classList.add('bye');setTimeout(()=>{b.remove();if(el._k&&el._k.bub===b)el._k.bub=null},260)},1500+line.length*40)}
 
 function winterApply(){
   const p=winterPref(),on=!!p.theme;document.body.classList.toggle('winter',on);
@@ -2683,39 +2713,54 @@ function winterTick(t){
 /* ---- critters: wander along the bottom, react when tapped ---- */
 function critterBusy(){const ae=document.activeElement;return (ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))||view==='chat'||['lgm','plm','sgm','rcm','perm','stm'].some(i=>$(i)&&!$(i).hidden)}
 function critterStep(t,dt){
-  const tabs=$('tabs');W.layer.style.setProperty('--wcb',(tabs&&!tabs.hidden&&getComputedStyle(tabs).position==='fixed'?tabs.offsetHeight+3:8)+'px');
+  const tabs=$('tabs');W.layer.style.setProperty('--wcb',(tabs&&!tabs.hidden&&getComputedStyle(tabs).position==='fixed'?tabs.offsetHeight+2:8)+'px');
   if(t>W.spawnT){W.spawnT=t+9000+Math.random()*16000;if(W.crit.length<2&&!critterBusy())spawnCritter()}
-  const w=innerWidth;
+  const w=innerWidth,busy=critterBusy();
   for(const k of W.crit.slice()){
     const d=CRITTERS[k.kind];k.age+=dt;
-    if(k.pause>0){k.pause-=dt;if(k.pause<=0&&k.kind==='bunny')k.el.classList.remove('perk')}
-    else{k.x+=k.dir*d.speed*k.boost*dt;k.ph+=dt*d.hopRate*k.boost;
-      if(!k.paused&&k.age>1.2&&Math.random()<dt*.35){k.pause=.8+Math.random()*1.6;k.paused=true;if(k.kind==='bunny')k.el.classList.add('perk')}}
-    const hop=k.pause>0?0:Math.abs(Math.sin(k.ph))*d.hop*(k.kind==='fox'?1:1);
-    k.y+=(-(hop+k.jump)-k.y)*Math.min(1,dt*30);k.jump*=Math.pow(.02,dt);
-    k.el.style.transform=`translate(${k.x}px,${k.y}px)`;
-    if((k.dir>0&&k.x>w+20)||(k.dir<0&&k.x<-d.w-20)||(k.busyKill&&critterBusy())){k.el.remove();W.crit.splice(W.crit.indexOf(k),1)}
-    k.busyKill=critterBusy()}}
+    /* walking/hopping: each hop is a clean arc; landings squash a little */
+    if(k.pause>0){k.pause-=dt;if(k.pause<=0){k.el.classList.remove('perk');k.hopT=0}}
+    else{
+      if(k.kind==='fox'){k.x+=k.dir*d.speed*k.boost*dt;k.ph+=dt*d.hopRate*k.boost;k.y=-Math.abs(Math.sin(k.ph))*d.hop}
+      else{const dur=1/(d.hopRate*.5)/k.boost;k.hopT+=dt/dur;
+        if(k.hopT>=1){k.hopT=0;k.land=.12;if(!k.paused&&k.age>1.5&&Math.random()<.22){k.pause=.9+Math.random()*1.5;k.paused=true;if(k.kind==='bunny')k.el.classList.add('perk')}}
+        if(k.pause<=0){k.x+=k.dir*d.speed*k.boost*dt;const h=d.hop*(k.boost>1?1.4:1);k.y=-4*h*k.hopT*(1-k.hopT)}}}
+    if(k.jump>0){k.jt+=dt;const T=.62,p=Math.min(1,k.jt/T);k.extra=-4*k.jump*p*(1-p);if(p>=1){k.jump=0;k.extra=0;k.land=.14}}
+    if(k.trail&&k.pause<=0){k.trT=(k.trT||0)+dt;if(k.trT>.05){k.trT=0;const d0=CRITTERS[k.kind],fx=k.x+(k.dir>0?d0.w*.2:d0.w*.8),fy=innerHeight-parseFloat(getComputedStyle(W.layer).getPropertyValue('--wcb')||0)+k.y-4;snowKick(fx,fy,k.dir)}}
+    let sx=1,sy=1;if(k.land>0){k.land-=dt;const q=Math.max(0,k.land)/.14;sx=1+.12*q;sy=1-.14*q}else if(k.y<-2&&k.kind!=='fox'){sy=1.05;sx=.96}
+    const Y=k.y+(k.extra||0),X=Math.round(k.x*2)/2;
+    k.el.style.transform=`translate3d(${X}px,${Math.round(Y*2)/2}px,0)`;
+    k.body.style.transform=`scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    k.sh.style.transform=`scale(${Math.max(.45,1+Y/60).toFixed(2)})`;
+    if(k.bub&&k.bub.isConnected){const bw=k.bub.offsetWidth||170,cx=X+d.w/2,left=Math.max(8,Math.min(w-bw-8,cx-bw/2));k.bub.style.left=left+'px';k.bub.style.bottom=(d.h+12-Math.min(0,Y)*.5)+'px';k.bub.style.setProperty('--tx',Math.max(16,Math.min(bw-16,cx-left))+'px')}k.sh.style.opacity=Math.max(.25,1+Y/70).toFixed(2);
+    if((k.dir>0&&k.x>w+30)||(k.dir<0&&k.x<-d.w-30)||busy){
+      if(k.bub)k.bub.remove();
+      if(busy&&!k.leaving){k.leaving=true;k.el.style.transition='opacity .3s';k.el.style.opacity='0';setTimeout(()=>{k.el.remove()},320);W.crit.splice(W.crit.indexOf(k),1)}
+      else if(!busy){k.el.remove();W.crit.splice(W.crit.indexOf(k),1)}}}}
 window.__winterSpawn=k=>{const c=spawnCritter(k);return !!c};
 function spawnCritter(force){
   const kinds=['bunny','bunny','fox','snowman'],kind=CRITTERS[force]?force:kinds[Math.floor(Math.random()*kinds.length)],d=CRITTERS[kind],dir=Math.random()<.5?1:-1;
-  const el=document.createElement('div');el.className='critter '+(dir<0?'face-l':'');el.dataset.kind=kind;el.setAttribute('role','img');el.setAttribute('aria-label','A '+(kind==='snowman'?'snowman':kind)+' passing by');
-  el.style.width=d.w+'px';el.innerHTML=d.svg+'<span class="shadow"></span>';W.layer.appendChild(el);
-  const k={el,kind,dir,x:dir>0?-d.w-10:innerWidth+10,y:0,ph:0,age:0,pause:0,jump:0,boost:1,paused:false};el._k=k;W.crit.push(k);return k}
+  const el=document.createElement('div');el.className='critter';el.dataset.kind=kind;el.setAttribute('role','img');el.setAttribute('aria-label','A '+kind+' passing by');
+  el.style.width=d.w+'px';el.style.height=d.h+'px';
+  el.innerHTML=`<span class="shadow"></span><div class="cflip${dir<0?' l':''}"><div class="cbody">${d.svg}</div></div>`;W.layer.appendChild(el);
+  const k={el,body:el.querySelector('.cbody'),sh:el.querySelector('.shadow'),kind,dir,x:dir>0?-d.w-10:innerWidth+10,y:0,ph:0,hopT:Math.random()*.5,age:0,pause:0,jump:0,jt:0,extra:0,land:0,boost:1,paused:false};
+  el._k=k;W.crit.push(k);return k}
 function wfx(x,y,ch,n){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='wfx';s.textContent=ch;
   s.style.left=(x-8+Math.random()*16)+'px';s.style.top=(y-10)+'px';s.style.setProperty('--dx',(Math.random()*60-30)+'px');s.style.setProperty('--dy',(-40-Math.random()*50)+'px');s.style.setProperty('--rot',(Math.random()*80-40)+'deg');
   s.style.animationDelay=(i*60)+'ms';document.body.appendChild(s);setTimeout(()=>s.remove(),1400)}}
 function wpuff(x,y,n){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='wpuff';s.style.left=x+'px';s.style.top=y+'px';
   const a=Math.random()*Math.PI,r=20+Math.random()*30;s.style.setProperty('--dx',Math.cos(a)*r*(Math.random()<.5?-1:1)+'px');s.style.setProperty('--dy',-Math.sin(a)*r+'px');
   s.style.width=s.style.height=(4+Math.random()*6)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),900)}}
+function snowKick(x,y,dir){for(let i=0;i<2;i++){const s=document.createElement('span');s.className='wpuff wkick';s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--dx',(-dir*(10+Math.random()*26))+'px');s.style.setProperty('--dy',(-6-Math.random()*20)+'px');s.style.width=s.style.height=(3+Math.random()*5)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),850)}}
 function critterTap(el){
   const k=el._k;if(!k||k.tapped>performance.now())return;k.tapped=performance.now()+900;buzz(14);
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,top=r.top;
   W.taps=(+ls.get('hl-critters')||0)+1;ls.set('hl-critters',W.taps);
-  if(k.kind==='bunny'){k.jump=46;el.classList.remove('spin');void el.offsetWidth;el.classList.add('spin');wfx(cx,top,'💗',4);setTimeout(()=>{k.boost=2.4;k.pause=0},650)}
-  else if(k.kind==='fox'){k.jump=54;wfx(cx,top,'✨',3);setTimeout(()=>{wpuff(cx,r.bottom-4,14);el.style.opacity='0';setTimeout(()=>{el.style.opacity='';k.x+=k.dir*90;k.boost=2.2;k.pause=0},700)},420)}
-  else{el.classList.remove('wave','pop');void el.offsetWidth;el.classList.add('wave','pop');k.pause=2.4;
-    const old=el.querySelector('.wbubble');if(old)old.remove();const b=document.createElement('span');b.className='wbubble';b.textContent=SNOWMAN_LINES[Math.floor(Math.random()*SNOWMAN_LINES.length)];el.appendChild(b);setTimeout(()=>b.remove(),2300);wpuff(cx,top+10,6)}
+  const spin=(deg,ms)=>{try{k.body.querySelector('svg').animate([{transform:'rotate(0)'},{transform:`rotate(${deg}deg)`}],{duration:ms,easing:'cubic-bezier(.3,.7,.3,1)'})}catch(_){}};
+  if(k.kind==='bunny'){k.pause=0;k.jump=48;k.jt=0;spin(-360,620);wpuff(cx,r.bottom-6,16);critSay(el,'bunny');setTimeout(()=>{k.boost=2.6;k.trail=true},560)}
+  else if(k.kind==='fox'){k.pause=0;k.jump=56;k.jt=0;spin(-25,300);wpuff(cx,r.bottom-6,16);critSay(el,'fox');setTimeout(()=>{wpuff(cx+k.dir*20,r.bottom-4,10);k.boost=2.8;k.trail=true},620)}
+  else{el.classList.remove('wave','pop');void el.offsetWidth;el.classList.add('wave','pop');k.pause=2.4;k.hopT=0;
+    critSay(el,'snowman');k.pause=1.4+.5;wpuff(cx,top+10,6)}
   if(W.taps===10||W.taps===50)setTimeout(()=>toast(`You've befriended ${W.taps} winter critters 🐰🦊⛄`),700)}
 /* checking off a habit gives a little burst of snow */
 document.addEventListener('click',e=>{if(!document.body.classList.contains('winter'))return;const b=e.target.closest('.hb');if(!b)return;
@@ -2726,6 +2771,130 @@ $('stwinter').addEventListener('change',e=>{ls.set('hl-winter',{...winterPref(),
 $('stwfx').addEventListener('change',e=>{ls.set('hl-winter',{...winterPref(),fx:e.target.checked});winterApply();buzz(10)});
 new MutationObserver(()=>{const tr=document.querySelector('.wtrees');if(tr)tr.hidden=document.body.classList.contains('in')}).observe(document.body,{attributes:true,attributeFilter:['class']});
 winterApply();
+
+/* ================= CHEER PICKER: small button that pops open a list of players ================= */
+function cheerRows(){const d=today(),others=roster().filter(id=>id!==ME.id),left=others.filter(id=>!cheeredBy(d,id,ME.id));
+  const av=id=>`<span class="chav" style="background:${pc(id)}">${esc((name(id)||'?').trim().charAt(0).toUpperCase())}</span>`;
+  let h=`<div class="chph">Cheer someone on<span>${left.length?left.length+' left today':'All cheered today 🎉'}</span></div>`;
+  if(others.length>1)h+=`<button type="button" class="chrow chall" data-cv="*" ${left.length?'':'disabled'}><span class="chstack">${others.slice(0,3).map(av).join('')}</span><span class="chnm">Everyone${left.length&&left.length<others.length?' else':''}</span><span class="chst">${left.length?'👏 '+left.length:'✓'}</span></button>`;
+  h+=others.map(id=>{const done=cheeredBy(d,id,ME.id);return `<button type="button" class="chrow" data-cv="${esc(id)}" ${done?'disabled':''}>${av(id)}<span class="chnm">${esc(name(id))}</span><span class="chst">${done?'Cheered ✓':'👏'}</span></button>`}).join('');
+  return h}
+function cheerLabel(){const d=today(),others=roster().filter(id=>id!==ME.id),left=others.filter(id=>!cheeredBy(d,id,ME.id)).length;
+  const h=`<span class="chic">👏</span> Cheer${left?`<b class="chn">${left}</b>`:''}<span class="chev" aria-hidden="true">▾</span>`;if($('chbtn').dataset.h!==h){$('chbtn').innerHTML=$('chbtn').dataset.h=h}}
+function openCheer(){const p=$('chpop');p.innerHTML=p.dataset.h=cheerRows();p.hidden=false;$('chbtn').setAttribute('aria-expanded','true');$('chselw').classList.add('open');buzz(8);
+  const f=p.querySelector('.chrow:not(:disabled)');if(f)f.focus({preventScroll:true})}
+function closeCheer(){const p=$('chpop');if(p.hidden)return;$('chbtn').setAttribute('aria-expanded','false');$('chselw').classList.remove('open');
+  if(motionOK()){p.classList.add('out');setTimeout(()=>{p.hidden=true;p.classList.remove('out')},170)}else p.hidden=true}
+function doCheer(v,row){const d=today();
+  const who=v==='*'?roster().filter(id=>id!==ME.id&&!cheeredBy(d,id,ME.id)):[v].filter(id=>P()[id]&&!cheeredBy(d,id,ME.id));
+  who.forEach(id=>put(`cheers/${d}/${id}/${ME.id}`,Date.now()));buzz(18);
+  if(row){const r=row.getBoundingClientRect();for(let i=0;i<(v==='*'?7:4);i++){const s=document.createElement('span');s.className='wfx';s.textContent='👏';s.style.left=(r.right-40+Math.random()*24)+'px';s.style.top=(r.top+4)+'px';
+    s.style.setProperty('--dx',(Math.random()*70-35)+'px');s.style.setProperty('--dy',(-40-Math.random()*50)+'px');s.style.setProperty('--rot',(Math.random()*60-30)+'deg');s.style.animationDelay=(i*50)+'ms';document.body.appendChild(s);setTimeout(()=>s.remove(),1400)}}
+  if(who.length)toast(v==='*'?`👏 You cheered ${who.length===1?name(who[0]):'everyone ('+who.length+')'}`:`👏 You cheered ${name(v)}`);
+  setTimeout(()=>{closeCheer();render()},row?260:0)}
+$('chbtn').addEventListener('click',e=>{e.stopPropagation();$('chpop').hidden?openCheer():closeCheer()});
+$('chpop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.chrow');if(!b||b.disabled)return;b.classList.add('hit');doCheer(b.dataset.cv,b)});
+document.addEventListener('click',e=>{if(!$('chpop').hidden&&!e.target.closest('#chselw'))closeCheer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('chpop').hidden){closeCheer();$('chbtn').focus()}});
+
+/* ================= MOTION: every slide, pop and click animated to fit what it does ================= */
+const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE='cubic-bezier(.2,.8,.2,1)',SPRING='cubic-bezier(.34,1.56,.64,1)';
+const TAB_ORDER=()=>[...document.querySelectorAll('#tabs [data-v]')].map(b=>b.dataset.v);
+function anim(el,kf,o){try{return el.animate(kf,{easing:EASE,fill:'backwards',...o})}catch(_){}}
+/* switching tabs: content slides in from the side you're moving towards, cards rise one after another, bars grow */
+function motionView(prev,next){
+  if(!motionOK()||prev===next)return;const o=TAB_ORDER(),dir=Math.sign(o.indexOf(next)-o.indexOf(prev))||1;
+  const cards=[...document.querySelectorAll('main .card, main .segw')].filter(c=>c.offsetParent!==null).slice(0,4);
+  cards.forEach((c,i)=>{anim(c,[{opacity:0,transform:`translate(${dir*34}px,10px) scale(.985)`},{opacity:1,transform:'none'}],{duration:380,delay:i*70});
+    [...c.querySelectorAll('.hb, ol.lb>li, .prow, .row3, .dmrow, #weeks>*, .msg')].slice(0,12).forEach((r,j)=>anim(r,[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:300,delay:120+i*70+j*35}));
+    c.querySelectorAll('[style*="width"]').forEach(b=>{if(b.offsetHeight&&b.offsetHeight<=16&&b.offsetWidth>4){b.style.transformOrigin=getComputedStyle(b).marginLeft==='auto'?'right':'left';anim(b,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:220+i*70,easing:'cubic-bezier(.16,1,.3,1)'})}})});
+  const t=document.querySelector(`#tabs [data-v="${next}"]`);
+  if(t){anim(t,[{transform:'scale(.82)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:380,easing:SPRING});const ic=t.querySelector('svg');if(ic)anim(ic,[{transform:'translateY(0)'},{transform:'translateY(-6px) rotate(-8deg)'},{transform:'translateY(0)'}],{duration:420,easing:SPRING})}}
+/* panels: each one opens the way that fits where it comes from, and closes in reverse */
+const PANEL={
+  stm:{in:[{transform:'translateY(100%)'},{transform:'none'}],dur:440,ease:'cubic-bezier(.22,1.12,.36,1)'},                       /* settings: a sheet sliding up */
+  lgm:{in:[{opacity:0,transform:'translate(18px,-26px) scale(.82)'},{opacity:1,transform:'none'}],dur:330,ease:SPRING,origin:'top right'}, /* league menu: drops from its button */
+  plm:{in:[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.03)',offset:.7},{opacity:1,transform:'none'}],dur:400,ease:EASE}, /* player card: zooms out */
+  rcm:{in:[{opacity:0,transform:'perspective(900px) rotateX(-75deg)'},{opacity:1,transform:'perspective(900px) rotateX(8deg)',offset:.75},{opacity:1,transform:'none'}],dur:560,ease:EASE,origin:'top center'}, /* recap: flips down like a card */
+  sgm:{in:[{opacity:0,transform:'translateX(60px) rotate(2deg)'},{opacity:1,transform:'none'}],dur:380,ease:SPRING},               /* suggestion: slides in */
+  crm:{in:[{opacity:0,transform:'translateY(50px) scale(.94)'},{opacity:1,transform:'none'}],dur:420,ease:SPRING},                  /* new league: rises */
+  perm:{in:[{opacity:0,transform:'translateY(-30px) scale(.9)'},{opacity:1,transform:'none'}],dur:420,ease:SPRING}                  /* permission ask: drops in */
+};
+function panelOpen(m){if(!motionOK())return;const v=PANEL[m.id]||PANEL.crm,p=m.querySelector('.pn')||m.firstElementChild;
+  anim(m,[{background:'rgba(10,12,28,0)',backdropFilter:'blur(0px)'},{}],{duration:260});
+  if(p){if(v.origin)p.style.transformOrigin=v.origin;anim(p,v.in,{duration:v.dur,easing:v.ease});
+    [...p.children].slice(0,10).forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:300,delay:90+i*40}))}}
+function panelClose(m){if(!motionOK())return;const v=PANEL[m.id]||PANEL.crm,g=m.cloneNode(true);
+  g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.hidden=false;g.classList.add('ghost');g.setAttribute('aria-hidden','true');g.style.pointerEvents='none';
+  document.body.appendChild(g);const p=g.querySelector('.pn')||g.firstElementChild,dur=Math.round(v.dur*.6);
+  if(p){if(v.origin)p.style.transformOrigin=v.origin;const k=v.in.length>2?[v.in[v.in.length-1],v.in[0]]:[...v.in].reverse();anim(p,k,{duration:dur,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'})}
+  const a=anim(g,[{opacity:1},{opacity:0}],{duration:dur,fill:'forwards',delay:40});setTimeout(()=>g.remove(),dur+80)}
+document.querySelectorAll('.modal[id]').forEach(m=>{let was=m.hidden;new MutationObserver(()=>{if(m.hidden===was)return;was=m.hidden;was?panelClose(m):panelOpen(m)}).observe(m,{attributes:true,attributeFilter:['hidden']})});
+/* segmented toggles: a highlight that slides to the chosen option */
+function segUpdate(){document.querySelectorAll('.seg').forEach(s=>{if(!s.offsetWidth)return;let i=s.querySelector(':scope>.segind');
+  if(!i){i=document.createElement('span');i.className='segind';i.setAttribute('aria-hidden','true');s.prepend(i);s.classList.add('hasind');i.style.transition='none'}
+  const b=s.querySelector('button[aria-selected=true]');if(!b){i.style.opacity=0;return}
+  i.style.opacity=1;i.style.width=b.offsetWidth+'px';i.style.height=b.offsetHeight+'px';i.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+  if(i.style.transition==='none')requestAnimationFrame(()=>{i.style.transition=''})})}
+let segRaf=0;const segSoon=()=>{cancelAnimationFrame(segRaf);segRaf=requestAnimationFrame(segUpdate)};
+new MutationObserver(segSoon).observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-selected','hidden','class']});addEventListener('resize',segSoon);
+/* chat: new bubbles slide in from their sender's side; the Edit button pops */
+const seenMsg=new Set();let msgPrimed=false;
+new MutationObserver(()=>{const bs=[...document.querySelectorAll('#msgs .bub[data-mid]')];
+  if(!msgPrimed||bs.length&&!bs.some(b=>seenMsg.has(b.dataset.mid))){bs.forEach(b=>seenMsg.add(b.dataset.mid));msgPrimed=bs.length>0;return}
+  bs.forEach(b=>{if(seenMsg.has(b.dataset.mid))return;seenMsg.add(b.dataset.mid);if(!motionOK())return;const me=!!b.closest('.msg.me'),m=b.closest('.msg')||b;
+    m.style.transformOrigin=me?'bottom right':'bottom left';anim(m,[{opacity:0,transform:`translateX(${me?30:-30}px) scale(.85)`},{opacity:1,transform:'scale(1.03)',offset:.7},{opacity:1,transform:'none'}],{duration:380,easing:EASE})});
+  const e=document.querySelector('#msgs .medit');if(e&&!e.dataset.anim&&motionOK()){e.dataset.anim=1;anim(e,[{opacity:0,transform:'scale(.5) translateY(-6px)'},{opacity:1,transform:'none'}],{duration:280,easing:SPRING})}
+}).observe($('msgs'),{childList:true,subtree:true});
+/* checking a habit: the box pops with a ring; unchecking shrinks it back */
+document.addEventListener('click',e=>{const b=e.target.closest('.hb');if(!b||!motionOK())return;const all=[...document.querySelectorAll('.hb')],i=all.indexOf(b),was=b.getAttribute('aria-pressed')==='true';
+  setTimeout(()=>{const nb=document.querySelectorAll('.hb')[i];if(!nb)return;const ck=nb.querySelector('.ck')||nb,on=nb.getAttribute('aria-pressed')==='true';if(on===was)return;
+    if(on){anim(ck,[{transform:'scale(.5) rotate(-20deg)'},{transform:'scale(1.25) rotate(6deg)',offset:.55},{transform:'none'}],{duration:440,easing:EASE});
+      anim(nb,[{transform:'scale(.98)'},{transform:'scale(1.015)',offset:.5},{transform:'none'}],{duration:360});ck.classList.remove('ring');void ck.offsetWidth;ck.classList.add('ring')}
+    else anim(ck,[{transform:'scale(1.15)'},{transform:'scale(.8)',offset:.5},{transform:'none'}],{duration:280})},30)},true);
+/* switches and checkboxes in Settings bounce when flipped */
+document.addEventListener('change',e=>{const t=e.target;if(!motionOK()||!t.matches||!t.matches('input[type=checkbox]'))return;anim(t,[{transform:'scale(.7)'},{transform:'scale(1.2)',offset:.6},{transform:'none'}],{duration:320,easing:EASE})});
+/* the notice at the bottom springs up; the message banner at the top drops and settles */
+new MutationObserver(()=>{const t=$('toast');if(!t.hidden&&motionOK())anim(t,[{opacity:0,transform:'translate(-50%,30px) scale(.85)'},{opacity:1,transform:'translate(-50%,-4px) scale(1.02)',offset:.65},{opacity:1,transform:'translate(-50%,0)'}],{duration:420})}).observe($('toast'),{attributes:true,attributeFilter:['class']});
+
+
+/* ---------- swipe a message left to reply ---------- */
+function startReply(mid){const m=(chatMode==='pub'?pubMsgs():dmMsgs(dmWith)).find(x=>x.id===mid);if(!m)return;
+  replyTo={id:m.id,by:m.by,t:String(m.text).slice(0,90),mode:chatMode,w:dmWith};
+  $('crwho').textContent='Replying to '+(m.by===ME.id?'yourself':name(m.by));$('crwho').style.color=pc(m.by);$('crtxt').textContent=replyTo.t;$('creply').hidden=false;
+  $('creply').style.setProperty('--qc',pc(m.by));buzz(12);$('cin').focus()}
+function endReply(){replyTo=null;if($('creply'))$('creply').hidden=true}
+$('crx').addEventListener('click',()=>{endReply();$('cin').focus()});
+(()=>{let sx=0,sy=0,el=null,dx=0,lock=0;const box=$('msgs');
+  box.addEventListener('touchstart',e=>{const b=e.target.closest('.bub');if(!b||e.touches.length!==1||editId)return;el=b.closest('.msg');sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;lock=0},{passive:true});
+  box.addEventListener('touchmove',e=>{if(!el)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
+    if(!lock){if(Math.abs(ddx)>10&&Math.abs(ddx)>Math.abs(ddy)*1.3)lock=1;else if(Math.abs(ddy)>10){el=null;return}}
+    if(lock===1){dx=Math.max(-90,Math.min(0,ddx));el.style.transition='none';el.style.transform=`translateX(${dx}px)`;el.classList.toggle('rready',dx<-55);if(dx<-55&&!el.dataset.buzzed){el.dataset.buzzed=1;buzz(10)}}},{passive:true});
+  const end=()=>{if(!el)return;const go2=dx<-55,b=el.querySelector('.bub');el.style.transition='transform .35s cubic-bezier(.34,1.56,.64,1)';el.style.transform='';el.classList.remove('rready');delete el.dataset.buzzed;
+    if(go2&&b)startReply(b.dataset.mid);el=null};
+  box.addEventListener('touchend',end,{passive:true});box.addEventListener('touchcancel',end,{passive:true});
+  /* mouse/trackpad users: double-click a message to reply */
+  box.addEventListener('dblclick',e=>{const b=e.target.closest('.bub');if(b&&!e.target.closest('.rq'))startReply(b.dataset.mid)});
+  /* tapping a quote jumps to the original message and makes it glow */
+  box.addEventListener('click',e=>{const q=e.target.closest('.rq');if(!q)return;e.stopPropagation();const o=box.querySelector(`.bub[data-mid="${CSS.escape(q.dataset.jump)}"]`);if(!o){toast('That message is no longer in the chat.');return}
+    o.scrollIntoView({block:'center',behavior:'smooth'});o.classList.remove('flash');void o.offsetWidth;o.classList.add('flash');flashMid=q.dataset.jump;clearTimeout(flashT);flashT=setTimeout(()=>{flashMid=null},1300)},true)})();
+
+/* typing in chat: the chat takes over the space above the keyboard so you can read while you type */
+function typingOn(){if(document.body.classList.contains('typing'))return;document.body.classList.add('typing');
+  $('tyt').textContent=chatMode==='dm'&&dmWith?name(dmWith)+' · private':(V1()?'Chat':'Everyone');
+  const m=$('msgs');requestAnimationFrame(()=>{m.scrollTop=m.scrollHeight;setTimeout(()=>{m.scrollTop=m.scrollHeight},250)})}
+function typingOff(){document.body.classList.remove('typing');requestAnimationFrame(()=>{const m=$('msgs');if(m)m.scrollTop=m.scrollHeight})}
+$('cin').addEventListener('focus',typingOn);
+/* closing the keyboard with the back button doesn't always unfocus the box on Android: when the screen grows back, leave typing mode */
+(()=>{let low=1e9,base=0;const H=()=>window.visualViewport?visualViewport.height:innerHeight;
+  $('cin').addEventListener('focus',()=>{base=Math.max(base,H());low=H()});
+  const chk=()=>{if(!document.body.classList.contains('typing'))return;const h=H();low=Math.min(low,h);if(low<base-120&&h>low+120&&h>base*.9){$('cin').blur();typingOff()}};
+  addEventListener('resize',chk);if(window.visualViewport)visualViewport.addEventListener('resize',chk)})();
+$('cin').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('cin'))typingOff()},140));
+$('tydone').addEventListener('click',()=>{$('cin').blur();typingOff()});
+/* tapping Send keeps the keyboard up so the screen doesn't jump under your finger */
+$('csend').addEventListener('pointerdown',e=>{if(document.activeElement===$('cin'))e.preventDefault()});
 
 /* checkmarks are per day: when the date changes (midnight, or reopening the app), everything resets to unchecked and streaks carry on */
 let lastDay=today();
@@ -2806,15 +2975,12 @@ body.winter .wtrees svg{width:100%;height:100%;display:block}
 /* snowfall canvas, critters, sparkles */
 #wsnow{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:4}
 #wcrit{position:fixed;left:0;right:0;bottom:var(--wcb,0px);height:0;z-index:6;pointer-events:none}
-.critter{position:absolute;bottom:0;left:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;will-change:transform;
-  filter:drop-shadow(0 0 .7px rgba(40,70,125,.95)) drop-shadow(0 0 .7px rgba(40,70,125,.6)) drop-shadow(0 4px 3px rgba(0,20,60,.35));-webkit-tap-highlight-color:transparent}
+.critter{position:absolute;bottom:0;left:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;will-change:transform;contain:layout style;-webkit-tap-highlight-color:transparent;backface-visibility:hidden}
+.critter .cflip{position:absolute;inset:0}.critter .cflip.l{transform:scaleX(-1)}
+.critter .cbody{position:absolute;inset:0;transform-origin:50% 100%;will-change:transform}
+.critter .cbody svg{position:absolute;left:0;bottom:0;transform-origin:50% 60%}
 .critter svg{display:block;overflow:visible}
-.critter .shadow{position:absolute;left:12%;right:12%;bottom:-3px;height:6px;border-radius:50%;background:rgba(0,10,40,.22);filter:blur(1.5px)}
-.critter.face-l svg{transform:scaleX(-1)}
-.critter.spin svg{animation:wspin .7s cubic-bezier(.3,.7,.3,1)}
-@keyframes wspin{to{transform:rotate(360deg)}}
-.critter.face-l.spin svg{animation:wspinl .7s cubic-bezier(.3,.7,.3,1)}
-@keyframes wspinl{from{transform:scaleX(-1) rotate(0)}to{transform:scaleX(-1) rotate(-360deg)}}
+.critter .shadow{position:absolute;left:14%;right:14%;bottom:-3px;height:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,15,50,.32),rgba(0,15,50,0));transform-origin:center}
 .critter .arm{transform-box:fill-box;transform-origin:10% 90%}
 .critter.wave .arm{animation:wwave .45s ease-in-out 4 alternate}
 @keyframes wwave{from{transform:rotate(0)}to{transform:rotate(-38deg)}}
@@ -2826,14 +2992,107 @@ body.winter .wtrees svg{width:100%;height:100%;display:block}
 @keyframes wear{to{transform:rotate(12deg)}}
 .critter .tail{transform-box:fill-box;transform-origin:right center;animation:wtail 1.4s ease-in-out infinite alternate}
 @keyframes wtail{to{transform:rotate(8deg)}}
-.wbubble{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-8px);background:#fff;color:#12203f;font:700 13px/1.25 Inter,system-ui,sans-serif;
-  padding:7px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 6px 16px -6px rgba(0,20,60,.5);animation:wpop .25s ease-out;pointer-events:none}
-.wbubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
-@keyframes wpop{from{transform:translate(-50%,0) scale(.6);opacity:0}}
+.wbubble{position:absolute;bottom:80px;left:0;display:flex;align-items:center;gap:8px;min-width:150px;max-width:220px;padding:8px 12px 8px 8px;border-radius:16px;
+  background:linear-gradient(160deg,#ffffff,#eaf3ff);color:#14224a;box-shadow:0 10px 24px -10px rgba(4,16,50,.55),0 0 0 1.5px rgba(150,185,230,.7);
+  font:600 13px/1.3 Inter,system-ui,sans-serif;pointer-events:none;animation:wbin .38s cubic-bezier(.34,1.56,.64,1);transform-origin:var(--tx,50%) 100%;z-index:2}
+.wbubble::after{content:"";position:absolute;left:var(--tx,50%);top:100%;margin-left:-8px;width:16px;height:10px;background:#eef5ff;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1.5px 0 rgba(150,185,230,.7))}
+.wbubble .wbf{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:#fff;box-shadow:inset 0 0 0 1.5px #cfe0f5}
+.wbubble.k-fox .wbf{background:#fff1e6;box-shadow:inset 0 0 0 1.5px #ffc79e}.wbubble.k-bunny .wbf{background:#fff0f5;box-shadow:inset 0 0 0 1.5px #ffc2d6}
+.wbubble .wbt{display:grid;gap:1px;min-width:0}.wbubble .wbt b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#4d6ca3}
+.wbubble.k-fox .wbt b{color:#c2541a}.wbubble.k-bunny .wbt b{color:#c2477a}
+.wbubble .wbl{min-height:1.3em;white-space:normal}
+.wbubble .wbl::after{content:"";display:inline-block;width:2px;height:1em;margin-left:1px;vertical-align:-2px;background:currentColor;animation:wbcar .8s steps(1) infinite}
+@keyframes wbcar{50%{opacity:0}}
+.wbubble.bye{animation:wbout .26s ease-in forwards}
+@keyframes wbin{from{opacity:0;scale:.5;translate:0 10px}}
+@keyframes wbout{to{opacity:0;scale:.8;translate:0 -8px}}
+.rq{display:grid;gap:1px;width:100%;margin:-2px 0 6px;padding:6px 9px;border:0;border-left:3px solid var(--qc,#888);border-radius:8px;background:rgba(0,0,0,.08);text-align:left;font-size:12.5px;line-height:1.3;color:inherit;min-height:0}
+.msg.me .rq{background:rgba(255,255,255,.18);border-left-color:rgba(255,255,255,.85)}
+.rq b{font-size:12px;color:var(--qc);}.msg.me .rq b{color:#fff}
+.rq span{opacity:.85;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.msg{position:relative;touch-action:pan-y}
+.msg::after{content:"↩";position:absolute;right:-30px;top:50%;margin-top:-14px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:var(--line);color:var(--ink);opacity:0;transform:scale(.5);transition:opacity .15s,transform .2s}
+.msg.rready::after{opacity:1;transform:scale(1)}
+.bub.flash{animation:bflash 1.2s ease-out}
+@keyframes bflash{0%,40%{box-shadow:0 0 0 3px #ffd23f,0 0 18px rgba(255,210,63,.8)}100%{box-shadow:none}}
+.creply{display:flex;align-items:center;gap:10px;margin-top:8px;padding:7px 8px 7px 11px;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--qc,#888);animation:up .22s cubic-bezier(.2,.8,.2,1)}
+.crq{flex:1;display:grid;min-width:0;font-size:13px;line-height:1.3}.crq b{font-size:12.5px}.crq span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crx{min-height:30px;width:30px;padding:0;border-radius:50%;font-size:13px;background:none}
 .wfx{position:fixed;z-index:7;pointer-events:none;font-size:16px;line-height:1;animation:wfloat 1.1s ease-out forwards}
 @keyframes wfloat{to{transform:translate(var(--dx,0),var(--dy,-60px)) scale(.6) rotate(var(--rot,0deg));opacity:0}}
 .wpuff{position:fixed;z-index:7;pointer-events:none;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:wfloat .8s ease-out forwards}
+.wpuff.wkick{background:#f4f9ff;box-shadow:0 0 4px rgba(255,255,255,.9),0 0 0 .5px rgba(120,150,200,.5);animation-duration:.75s}
 @media (prefers-reduced-motion:reduce){#wsnow,#wcrit{display:none}}
+</style>
+
+<style id="motion-css">
+/* ---- cheer: small pill on the left that pops open a player list ---- */
+.chsel{position:relative;margin:0 0 10px;display:flex;justify-content:flex-start;z-index:3}
+.chsel.open,body.winter .card>.chsel.open{z-index:30}
+.chbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border-radius:99px;font-weight:800;font-size:14px;
+  background:linear-gradient(180deg,#ffe27a,#ffcd3c);color:#3a2a00;border:1px solid #e9b400;box-shadow:0 2px 0 #d9a400,0 6px 14px -8px rgba(160,110,0,.7);transition:transform .12s,box-shadow .12s}
+.chbtn:active{transform:translateY(2px);box-shadow:0 0 0 #d9a400}
+.chbtn .chic{font-size:16px;display:inline-block;transform-origin:70% 70%}
+.chbtn:hover .chic,.chsel.open .chic{animation:clap .5s ease-in-out}
+@keyframes clap{25%{transform:rotate(-18deg) scale(1.15)}50%{transform:rotate(10deg)}75%{transform:rotate(-8deg) scale(1.08)}}
+.chbtn .chn{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#3a2a00;color:#ffe27a;font-size:11.5px;display:inline-grid;place-items:center}
+.chbtn .chev{font-size:11px;opacity:.7;transition:transform .25s}
+.chsel.open .chev{transform:rotate(180deg)}
+.chpop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:min(290px,calc(100vw - 48px));max-height:min(360px,56dvh);overflow:auto;padding:6px;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 44px -16px rgba(8,14,40,.5),0 2px 8px rgba(8,14,40,.12);
+  transform-origin:18px -8px;animation:chpin .32s cubic-bezier(.34,1.56,.64,1)}
+.chpop::before{content:"";position:absolute;top:-7px;left:22px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.chpop.out{animation:chpout .17s ease-in forwards}
+@keyframes chpin{from{opacity:0;transform:scale(.6) translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes chpout{to{opacity:0;transform:scale(.85) translateY(-6px)}}
+.chph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 10px 6px;font-weight:800;font-size:13px}
+.chph span{font-weight:600;color:var(--mut);font-size:12px}
+.chrow{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 10px;border:0;border-radius:12px;background:none;text-align:left;font-weight:700;font-size:14.5px;
+  animation:chrin .34s cubic-bezier(.2,.8,.2,1) backwards}
+.chrow:nth-child(2){animation-delay:.04s}.chrow:nth-child(3){animation-delay:.08s}.chrow:nth-child(4){animation-delay:.12s}.chrow:nth-child(5){animation-delay:.16s}.chrow:nth-child(6){animation-delay:.2s}.chrow:nth-child(n+7){animation-delay:.24s}
+@keyframes chrin{from{opacity:0;transform:translateX(-14px)}}
+.chrow:not(:disabled):hover,.chrow:not(:disabled):focus-visible{background:color-mix(in srgb,#ffcd3c 22%,var(--card))}
+.chrow:disabled{opacity:.55;cursor:default}
+.chrow.hit{animation:chhit .3s ease-out}
+@keyframes chhit{40%{transform:scale(.96);background:color-mix(in srgb,#ffcd3c 45%,var(--card))}}
+.chav{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none;box-shadow:0 0 0 2px var(--card)}
+.chstack{display:inline-flex;flex:none}.chstack .chav{width:26px;height:26px;font-size:11px}.chstack .chav+.chav{margin-left:-9px}
+.chnm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chst{font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.chall{border-bottom:1px dashed var(--line);border-radius:12px 12px 4px 4px;margin-bottom:2px}
+
+/* ---- segmented toggles: sliding highlight ---- */
+.seg.hasind{position:relative;isolation:isolate}
+.seg.hasind>button{position:relative;z-index:1;transition:color .25s}
+.seg.hasind>button[aria-selected=true]{background:none!important;box-shadow:none!important}
+.segind{position:absolute;left:0;top:0;z-index:0;border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14),0 4px 10px -4px rgba(0,0,0,.18);
+  transition:transform .42s cubic-bezier(.34,1.4,.64,1),width .42s cubic-bezier(.34,1.4,.64,1);pointer-events:none}
+body.winter .seg:not(.card .seg) .segind{background:#fbfdff}
+
+/* ---- presses: every button gives a little under your finger ---- */
+button{transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .2s,box-shadow .2s,color .2s}
+button:active:not(:disabled){transform:scale(.96)}
+.hb:active:not(:disabled){transform:scale(.985)}
+.tabs button:active{transform:scale(.9)}
+.ck.ring{position:relative}
+.ck.ring::after{content:"";position:absolute;inset:-6px;border-radius:inherit;border:2px solid var(--me);animation:ckring .5s ease-out forwards;pointer-events:none}
+@keyframes ckring{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.6)}}
+.modal.ghost{z-index:41}
+details>summary{transition:color .2s}
+details[open]>*:not(summary){animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.chpop,.chrow,.segind{animation:none!important;transition:none!important}}
+
+/* ---- typing mode ---- */
+.tyhead{display:none}
+body.typing .sb,body.typing .tabs,body.typing .st,body.typing #wcrit,body.typing .segw,body.typing .wlights{display:none!important}
+body.typing #chcard{position:fixed;left:0;right:0;top:0;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);margin:0;border-radius:0;border:0;z-index:20;
+  padding:max(8px,env(safe-area-inset-top)) 12px 8px;box-shadow:none;animation:tyin .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes tyin{from{opacity:.6;transform:translateY(16px)}}
+body.typing #chcard::before,body.typing #chcard .hd,body.typing #cnote,body.typing #chselw,body.typing #dmhead{display:none!important}
+body.typing .tyhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;font-weight:800;font-size:16px}
+.tydone{min-height:34px;padding:0 14px;border-radius:99px;font-weight:700;font-size:14px}
+body.typing #msgs{flex:1 1 auto;min-height:0}
+#msgs>:first-child{margin-top:auto}
 </style>
 
 </body></html>
