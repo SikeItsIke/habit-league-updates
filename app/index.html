@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=220,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=230,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.2';
+const APP_VER='2.3';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=220;
+const WEB_VER=230;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2734,16 +2734,15 @@ const CRITTERS={
     layers:[
       {n:'armB',pv:[17,41],det:'<path d="M17 41 L4 31 M8 34.5 L4.5 37.5" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/>'},
       {n:'base',sil:'<circle cx="29" cy="58" r="17" fill="#fbfdff"/><circle cx="29" cy="37" r="12.5" fill="#fbfdff"/><circle cx="29" cy="20" r="9.5" fill="#fbfdff"/>',
-        det:'<circle cx="29" cy="53" r="1.9" fill="#26304d"/><circle cx="29" cy="61" r="1.9" fill="#26304d"/><circle cx="29" cy="39" r="1.7" fill="#26304d"/><path d="M16.5 28.5 Q29 34 41.5 28.5 L41.5 32.5 Q29 38 16.5 32.5Z" fill="#e0344b"/><path d="M34 32 L38 43 L33.5 43.5 L31 33Z" fill="#c5263b"/><circle cx="25.8" cy="18.5" r="1.5" fill="#26304d"/><circle cx="32.2" cy="18.5" r="1.5" fill="#26304d"/><path d="M29 21.2 L38 23.2 L29 24.6Z" fill="#ff8a2b"/><circle cx="23.5" cy="22.5" r="1.7" fill="#ffd0dc"/><circle cx="34.5" cy="22.5" r="1.7" fill="#ffd0dc"/>'},
-      {n:'armF',pv:[41,41],det:'<path d="M41 41 L54 31 M50 33.5 L53.5 36.8" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/>'},
-      {n:'hat',pv:[29,11.5],det:'<rect x="21.5" y="0" width="15" height="11" rx="1.6" fill="#26304d"/><rect x="21.5" y="6.5" width="15" height="2.4" fill="#e0344b"/><rect x="18" y="9.5" width="22" height="3.2" rx="1.6" fill="#26304d"/>'}],
+        det:'<circle cx="29" cy="53" r="1.9" fill="#26304d"/><circle cx="29" cy="61" r="1.9" fill="#26304d"/><circle cx="29" cy="39" r="1.7" fill="#26304d"/><circle cx="25.8" cy="18.5" r="1.5" fill="#26304d"/><circle cx="32.2" cy="18.5" r="1.5" fill="#26304d"/><path d="M29 21.2 L38 23.2 L29 24.6Z" fill="#ff8a2b"/><circle cx="23.5" cy="22.5" r="1.7" fill="#ffd0dc"/><circle cx="34.5" cy="22.5" r="1.7" fill="#ffd0dc"/>'},
+      {n:'armF',pv:[41,41],det:'<path d="M41 41 L54 31 M50 33.5 L53.5 36.8" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/>'}],
     pose:(k,m)=>{const w=k.wave>0;const hp=k.hatT>0?1-k.hatT/.9:0;return{armB:{a:Math.sin(k.age*2+1)*.08},armF:{a:w?-.35+Math.sin(k.age*16)*.45:Math.sin(k.age*2)*.08},
       hat:hp?{a:-hp*6.283,dy:-Math.sin(hp*Math.PI)*24}:{a:0}}}},
   penguin:{w:46,h:56,gait:'waddle',speed:46,hop:2,rate:7,oc:'#5b6b8c',
     layers:[
       {n:'flB',pv:[15,26],sil:'<path d="M17 24 C9 30 7 38 9 44 C13 38 16 32 19 28Z" fill="#1d2440"/>'},
       {n:'base',sil:'<ellipse cx="22" cy="34" rx="15" ry="19.5" fill="#232b45"/><circle cx="24" cy="15.5" r="11" fill="#232b45"/><ellipse cx="17" cy="53.6" rx="6.4" ry="2.7" fill="#ffb02e"/><ellipse cx="29" cy="53.6" rx="6.4" ry="2.7" fill="#ffb02e"/>',
-        det:'<ellipse cx="25" cy="37" rx="9.6" ry="15" fill="#fdfdff"/><ellipse cx="27.5" cy="17.5" rx="6.6" ry="6.2" fill="#fdfdff"/><path d="M13.5 25.5 Q24 30.5 34.5 25.5 L34.5 28.5 Q24 33.5 13.5 28.5Z" fill="#2fa36b"/><circle cx="29" cy="15.8" r="1.9" fill="#111"/><circle cx="29.6" cy="15.1" r=".65" fill="#fff"/><path d="M33.5 17 L41 19 L33.5 21.2Z" fill="#ffb02e"/><ellipse cx="30" cy="21.3" rx="2" ry="1.2" fill="#ffb3c6"/>'},
+        det:'<ellipse cx="25" cy="37" rx="9.6" ry="15" fill="#fdfdff"/><ellipse cx="27.5" cy="17.5" rx="6.6" ry="6.2" fill="#fdfdff"/><circle cx="29" cy="15.8" r="1.9" fill="#111"/><circle cx="29.6" cy="15.1" r=".65" fill="#fff"/><path d="M33.5 17 L41 19 L33.5 21.2Z" fill="#ffb02e"/><ellipse cx="30" cy="21.3" rx="2" ry="1.2" fill="#ffb3c6"/>'},
       {n:'flF',pv:[30,27],sil:'<path d="M28.5 26 C35 32 37 39 35 45 C31 40 28 34 26.5 29Z" fill="#1a2036"/>'}],
     pose:(k,m)=>{const f=k.flap>0?Math.sin(k.age*34)*.6:Math.sin(k.ph)*.14*m;return{flB:{a:-f},flF:{a:f}}}},
   bear:{w:78,h:50,gait:'trot',speed:62,hop:3,rate:7,oc:'#8fa2c4',
@@ -2757,7 +2756,7 @@ const CRITTERS={
     layers:[
       {n:'lb2',pv:[33,50],sil:LEG(31,48,4.6,24,'#7f4a27','#2f1c10')},{n:'lf2',pv:[59,50],sil:LEG(57,48,4.6,24,'#7f4a27','#2f1c10')},
       {n:'base',sil:'<ellipse cx="19" cy="42" rx="4.2" ry="3.2" fill="#f5ecdf"/><ellipse cx="42" cy="46" rx="22" ry="12" fill="#a8673a"/><path d="M55 44 L59 25 L68 27 L66 46Z" fill="#a8673a"/><ellipse cx="70" cy="25" rx="10" ry="7" fill="#a8673a"/><ellipse cx="61" cy="18.5" rx="4.2" ry="2.1" fill="#a8673a" transform="rotate(-28 61 18.5)"/>',
-        det:'<path d="M63.5 18.5 C60 10 58 6 54 3 M59 9.5 L54 11 M66 18 C68 10 71 6 75 3 M69 9.5 L74 11" stroke="#7a4a22" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="42" cy="51" rx="15" ry="5" fill="#d8b08a"/><circle cx="71.5" cy="23.5" r="1.9" fill="#1b1b1b"/><circle cx="72.1" cy="22.9" r=".65" fill="#fff"/><circle cx="79" cy="26.5" r="2.4" fill="#3b2416"/><path d="M56.5 40 Q61.5 43.5 67 41" stroke="#e0344b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="62" cy="44.5" r="2.5" fill="#f5c542"/><circle cx="62" cy="45.3" r=".8" fill="#9b6d12"/>'},
+        det:'<path d="M63.5 18.5 C60 10 58 6 54 3 M59 9.5 L54 11 M66 18 C68 10 71 6 75 3 M69 9.5 L74 11" stroke="#7a4a22" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="42" cy="51" rx="15" ry="5" fill="#d8b08a"/><circle cx="71.5" cy="23.5" r="1.9" fill="#1b1b1b"/><circle cx="72.1" cy="22.9" r=".65" fill="#fff"/><circle cx="79" cy="26.5" r="2.4" fill="#3b2416"/>'},
       {n:'lb1',pv:[26,50],sil:LEG(24,48,4.6,24,'#a8673a','#3b2416')},{n:'lf1',pv:[52,50],sil:LEG(50,48,4.6,24,'#a8673a','#3b2416')}],
     pose:(k,m)=>{const s=Math.sin(k.ph)*.42*m;return{lb1:{a:s},lf1:{a:-s},lb2:{a:-s},lf2:{a:s}}}},
   owl:{w:40,h:38,gait:'fly',speed:70,hop:0,rate:9,oc:'#7d8aa3',
@@ -2852,7 +2851,8 @@ function winterStart(){
   if(W.raf)return;
   if(!W.snow){W.snow=document.createElement('canvas');W.snow.id='wsnow';W.snow.setAttribute('aria-hidden','true');document.body.appendChild(W.snow);
     const c=document.createElement('div');c.id='wcrit';document.body.appendChild(c);W.layer=c;
-    c.addEventListener('pointerdown',e=>{const el=e.target.closest('.critter');if(el){e.preventDefault();critterTap(el)}})}
+    if(!W.hitOn){W.hitOn=true;document.addEventListener('pointerdown',e=>{if(!W.crit||!W.crit.length)return;const k=critHit(e.clientX,e.clientY);if(k){e.preventDefault();e.stopPropagation();W.swallow=performance.now();critterTap(k.el)}},true);
+      document.addEventListener('click',e=>{if(W.swallow&&performance.now()-W.swallow<600){W.swallow=0;e.preventDefault();e.stopPropagation()}},true)}}
   Object.keys(CRITTERS).forEach(critBake);
   W.snow.hidden=false;W.layer.hidden=false;W.ctx=W.snow.getContext('2d');winterResize();W.last=performance.now();W.spawnT=W.last+2500;
   W.raf=requestAnimationFrame(winterTick)}
@@ -2891,58 +2891,98 @@ function critDraw(k,sx,sy){const d=CRITTERS[k.kind],c=k.cx,P=k.pad,dpr=k.dpr,img
     if(p&&L.pv){c.save();c.translate(L.pv[0],L.pv[1]+(p.dy||0));c.rotate(p.a||0);c.translate(-L.pv[0],-L.pv[1]);c.drawImage(im,-M,-M,d.w+2*M,d.h+2*M);c.restore()}
     else c.drawImage(im,-M,-M,d.w+2*M,d.h+2*M)}}
 function critterBusy(){const ae=document.activeElement;return (ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))||view==='chat'||['lgm','plm','sgm','rcm','perm','stm'].some(i=>$(i)&&!$(i).hidden)}
+/* the animals roam the whole screen: they walk along the tops of cards, leap between them, jump off edges and fall,
+   birds fly around and perch. Whatever they stand on carries them when the page moves. */
+const CRIT_G=1900;
+function critPlats(t){if(W.platT&&t-W.platT<400)return W.plats;W.platT=t;const G=innerHeight-(W.cb||8);
+  W.plats=[...document.querySelectorAll('#app .card')].map(el=>{const r=el.getBoundingClientRect();return{el,l:r.left,r:r.right,t:r.top}})
+    .filter(p=>p.r-p.l>50&&p.t>70&&p.t<G-40);return W.plats}
+function critGround(){return innerHeight-(W.cb||8)}
+function critLand(k,y,surf){k.st='walk';k.fy=y;k.surf=surf;k.land=.14;k.y=0;k.hopT=0;k.vx=0;k.vy=0}
+function critLeap(k,d,plats){const G=critGround(),cx=k.x+d.w/2,pow=d.leap||1;
+  const opts=plats.filter(p=>p.el!==(k.surf&&k.surf.el)).map(p=>{const tx=Math.max(p.l+d.w*.5,Math.min(p.r-d.w*.5,cx+(Math.random()-.5)*260));return{p,tx,ty:p.t}})
+    .filter(o=>{const dx=Math.abs(o.tx-cx),dy=k.fy-o.ty;return dx>20&&dx<260&&dy<240*pow&&dy>-420});
+  if(k.surf)opts.push({p:null,tx:cx+(Math.random()<.5?-1:1)*(60+Math.random()*120),ty:G});
+  if(!opts.length)return false;const o=opts[Math.floor(Math.random()*opts.length)],dx=o.tx-cx,dy=o.ty-k.fy,T=Math.max(.45,Math.min(.9,.4+Math.abs(dx)/520+Math.max(0,-dy)/900));
+  k.st='air';k.vx=dx/T;k.vy=(dy-CRIT_G*T*T/2)/T;if(Math.abs(k.vx)>4)k.dir=k.vx>0?1:-1;k.surf=null;k.jumpS=1;return true}
+function critFlyTarget(k,d,plats){const G=critGround();k.legs=(k.legs||0)+1;
+  if(k.legs>6||k.flee){k.tx=k.dir>0?innerWidth+80:-d.w-80;k.ty=k.flee?-160:80+Math.random()*(G*.5);k.leaving2=true;k.perchP=null;return}
+  if(plats.length&&Math.random()<.4){const p=plats[Math.floor(Math.random()*plats.length)];k.perchP=p;k.tx=Math.max(p.l,Math.min(p.r-d.w,p.l+Math.random()*(p.r-p.l-d.w)));k.ty=p.t;return}
+  k.perchP=null;k.tx=20+Math.random()*(innerWidth-d.w-40);k.ty=110+Math.random()*(G-260)}
 function critterStep(t,dt){
   if(!W.cbT||t-W.cbT>500){W.cbT=t;const tabs=$('tabs'),v=(tabs&&!tabs.hidden&&getComputedStyle(tabs).position==='fixed'?tabs.offsetHeight+2:8);if(v!==W.cb){W.cb=v;W.layer.style.setProperty('--wcb',v+'px')}}
   if(t>W.spawnT){W.spawnT=t+9000+Math.random()*16000;if(W.crit.length<3&&!critterBusy())spawnCritter()}
   critMeet(dt);
-  const w=innerWidth,busy=critterBusy();
+  const w=innerWidth,busy=critterBusy(),G=critGround(),plats=critPlats(t);
   for(const k of W.crit.slice()){
     if(!k.el.isConnected&&!k.leaving){W.crit.splice(W.crit.indexOf(k),1);continue}
-    const d=CRITTERS[k.kind];k.age+=dt;if(k.perk>0)k.perk-=dt;if(k.wave>0)k.wave-=dt;if(k.hatT>0)k.hatT-=dt;if(k.flap>0)k.flap-=dt;
-    /* depth: each animal wanders nearer and farther while it walks */
-    if(d.gait!=='fly'){if(!k.dT||k.age>k.dT){k.dT=k.age+3+Math.random()*4;k.dGoal=Math.random()*.85}k.dep+=(k.dGoal-k.dep)*Math.min(1,dt*.55)}
+    const d=CRITTERS[k.kind];k.age+=dt;if(k.wave>0)k.wave-=dt;if(k.hatT>0)k.hatT-=dt;if(k.flap>0)k.flap-=dt;if(k.wob>0)k.wob-=dt;
     if(k.meet){k.meet.t+=dt;const m=k.meet;
       if(m.t>1.25&&!m.done){m.done=true;k.pause=0;k.paused=true;
         if(m.out==='turn'){k.dir=-k.dir;k.boost=1.35}
         else if(m.out==='chase'){k.dir=m.chaseDir;k.boost=m.lead?1.9:2.1}
-        else if(m.out==='pass'){k.dir=m.origDir;if(m.lead){k.dGoal=Math.min(1,k.dep+.55);k.dT=k.age+4}else{k.dGoal=Math.max(0,k.dep-.3);k.dT=k.age+4}}}
+        else if(m.out==='pass'){k.dir=m.origDir;if(m.lead){k.st='air';k.vx=k.dir*200;k.vy=-760;k.surf=null}}}
       if(m.t>3)k.meet=null}
-    if(k.wob>0)k.wob-=dt;
-    let moving=k.pause<=0;
-    if(k.pause>0){k.pause-=dt;if(k.pause<=0)k.hopT=0}
-    else if(d.gait==='hop'){const dur=1/(d.rate*.5)/k.boost;k.hopT+=dt/dur;
-      if(k.hopT>=1){k.hopT=0;k.land=.12;if(!k.paused&&k.age>1.5&&Math.random()<.22){k.pause=.9+Math.random()*1.5;k.paused=true;if(k.kind==='bunny')k.perk=1}}
-      if(k.pause<=0){k.x+=k.dir*d.speed*k.boost*dt;const h=d.hop*(k.boost>1?1.4:1);k.y=-4*h*k.hopT*(1-k.hopT)}}
-    else if(d.gait==='fly'){k.ph+=dt*d.rate*(k.flee?1.6:1);k.x+=k.dir*d.speed*k.boost*dt;if(k.flee)k.alt+=dt*(140+k.alt*.6);k.y=-(k.alt+Math.sin(k.age*2.2)*9)}
-    else{k.ph+=dt*d.rate*Math.min(2,k.boost);k.x+=k.dir*d.speed*k.boost*dt;
-      if(k.slide)k.y=0;else k.y=-Math.abs(Math.sin(k.ph))*d.hop}
+    const cx0=k.x+d.w/2;let moving=false;
+    if(d.gait==='fly'&&k.st!=='perch'){/* flying: steer toward a spot, sometimes a perch on a card */
+      k.st='fly';if(k.tx==null)critFlyTarget(k,d,plats);
+      if(k.flee&&!k.leaving2)critFlyTarget(k,d,plats);
+      if(k.perchP){if(!k.perchP.el.isConnected)k.perchP=null;else k.ty=k.perchP.el.getBoundingClientRect().top}
+      const dx=k.tx-k.x,dy=k.ty-k.fy,dist=Math.hypot(dx,dy),sp=d.speed*k.boost*(k.flee?2.2:1);
+      k.vx+=((dx/(dist||1))*sp-k.vx)*Math.min(1,dt*3);k.vy+=((dy/(dist||1))*sp-k.vy)*Math.min(1,dt*3);
+      k.x+=k.vx*dt;k.fy+=k.vy*dt+Math.sin(k.age*3)*.3;if(Math.abs(k.vx)>8)k.dir=k.vx>0?1:-1;k.ph+=dt*d.rate*(k.flee?1.6:1);moving=true;
+      if(dist<10){if(k.perchP){critLand(k,k.perchP.t,{el:k.perchP.el});k.st='perch';k.pause=2+Math.random()*3;k.ph=0}else if(!k.leaving2)critFlyTarget(k,d,plats)}}
+    else if(k.st==='air'){/* jumping or falling: real gravity, land on whatever card top is underneath */
+      const py=k.fy;k.vy+=CRIT_G*dt;k.x+=k.vx*dt;k.fy+=k.vy*dt;const cx=k.x+d.w/2;
+      if(k.vy>0){let hit=null;for(const p of plats){if(py<=p.t+1&&k.fy>=p.t&&cx>p.l+6&&cx<p.r-6&&(!hit||p.t<hit.t))hit=p}
+        if(hit){if(k.vy>700)wpuff(cx,hit.t-2,6);critLand(k,hit.t,{el:hit.el})}
+        else if(k.fy>=G){if(k.vy>700)wpuff(cx,G-2,8);critLand(k,G,null)}}
+      k.ph+=dt*d.rate*.5}
+    else{/* walking along a card top (or the snow at the bottom) */
+      let L=-1e9,R=1e9;
+      if(k.surf){const el=k.surf.el;let r=el.isConnected?el.getBoundingClientRect():null;
+        if(!r||!r.width){const nb=plats.find(p=>Math.abs(p.t-k.fy)<26&&cx0>p.l&&cx0<p.r);if(nb){k.surf={el:nb.el};r=nb.el.getBoundingClientRect()}}
+        if(r&&r.width&&r.top>40&&r.top<G-20){k.fy=r.top;L=r.left;R=r.right}else{k.st='air';k.vx=k.dir*40;k.vy=0;k.surf=null}}
+      else k.fy=G;
+      if(k.st!=='air'){
+        if(k.st==='perch'){k.pause-=dt;if(k.pause<=0){k.st='fly';k.vy=-120;critFlyTarget(k,d,plats)}}
+        else if(k.pause>0){k.pause-=dt;if(k.pause<=0)k.hopT=0}
+        else{moving=true;
+          if(d.gait==='hop'){const dur=1/(d.rate*.5)/k.boost;k.hopT+=dt/dur;if(k.hopT>=1){k.hopT=0;k.land=.12;if(!k.paused&&k.age>1.5&&Math.random()<.18){k.pause=.8+Math.random()*1.4;k.paused=true}}
+            k.x+=k.dir*d.speed*k.boost*dt;const h=d.hop*(k.boost>1?1.4:1);k.y=-4*h*k.hopT*(1-k.hopT)}
+          else{k.ph+=dt*d.rate*Math.min(2,k.boost);k.x+=k.dir*d.speed*k.boost*dt;k.y=k.slide?0:-Math.abs(Math.sin(k.ph))*d.hop}
+          /* at the edge of a card: hop down or turn around */
+          const cx=k.x+d.w/2;
+          if(k.surf&&((k.dir>0&&cx>R-4)||(k.dir<0&&cx<L+4))){if(k.slide||Math.random()<.65){k.st='air';k.vx=k.dir*d.speed*Math.max(1,k.boost)*.9;k.vy=-260;k.surf=null}else k.dir=-k.dir}
+          /* now and then, leap to another card or back down */
+          if(k.st==='walk'&&!k.meet&&!k.slide&&k.age>(k.leapT||2)){k.leapT=k.age+2.2+Math.random()*4;if(Math.random()<.7)critLeap(k,d,plats)}}}}
     k.moveAmt+=((moving&&!k.slide?1:0)-k.moveAmt)*Math.min(1,dt*10);
-    /* body tilt: penguin waddle, bear rearing up, penguin belly-slide, tap spins */
-    let rot=0;if(d.gait==='waddle'&&!k.slide)rot=Math.sin(k.ph)*(d.rock??.13)*k.moveAmt;
+    let rot=0;if(d.gait==='waddle'&&!k.slide&&k.st==='walk')rot=Math.sin(k.ph)*(d.rock??.13)*k.moveAmt;
+    if(k.st==='air')rot+=Math.max(-.35,Math.min(.35,k.vy/2600))*k.dir;
     if(k.slide)k.slideA=Math.min(1,(k.slideA||0)+dt*5);if(k.slideA)rot+=k.slideA*1.25;
     if(k.stand>0){k.stand-=dt;const e=Math.sin(Math.min(1,(1.1-k.stand)/1.1)*Math.PI);rot-=e*.5}
     if(k.spin){const p=Math.min(1,(t-k.spin.t0)/k.spin.dur),q=1-Math.pow(1-p,3);rot+=k.spin.deg*q*Math.PI/180;if(p>=1)k.spin=null}
     if(k.wob>0)rot+=Math.sin(k.age*16)*.16*Math.min(1,k.wob);
     k.rot=rot;
     if(k.jump>0){k.jt+=dt;const T=.62,p=Math.min(1,k.jt/T);k.extra=-4*k.jump*p*(1-p);if(p>=1){k.jump=0;k.extra=0;k.land=.14}}
-    if(k.trail&&k.pause<=0&&d.gait!=='fly'){k.trT=(k.trT||0)+dt;if(k.trT>.05){k.trT=0;const fx=k.x+(k.dir>0?d.w*.2:d.w*.8),fy=innerHeight-(W.cb||0)+k.y-4;snowKick(fx,fy,k.dir)}}
-    let sx=1,sy=1;if(k.land>0){k.land-=dt;const q=Math.max(0,k.land)/.14;sx=1+.12*q;sy=1-.14*q}else if(d.gait==='hop'&&k.y<-2){sy=1.05;sx=.96}
-    const Y=k.y+(k.extra||0)+(k.slideA?d.h*.22*k.slideA:0);
-    const sn=v=>Math.round(v*k.dpr)/k.dpr,dp=k.dep||0,sc=1-dp*.32;
-    k.el.style.transform=`translate3d(${sn(k.x)}px,${sn(Y-dp*30)}px,0) scale(${sc.toFixed(3)})`;
-    const zi=String(30-Math.round(dp*20));if(k.el.style.zIndex!==zi)k.el.style.zIndex=zi;
-    const op=(1-dp*.22).toFixed(2);if(k.cvs.style.opacity!==op)k.cvs.style.opacity=op;
+    if(k.trail&&k.st==='walk'&&k.pause<=0){k.trT=(k.trT||0)+dt;if(k.trT>.05){k.trT=0;snowKick(k.x+(k.dir>0?d.w*.2:d.w*.8),k.fy+k.y-4,k.dir)}}
+    let sx=1,sy=1;if(k.land>0){k.land-=dt;const q=Math.max(0,k.land)/.14;sx=1+.12*q;sy=1-.14*q}else if(k.st==='air'){sy=1.06;sx=.95}else if(d.gait==='hop'&&k.y<-2){sy=1.05;sx=.96}
+    const Y=k.fy-G+k.y+(k.extra||0)+(k.slideA?d.h*.22*k.slideA:0),sn=v=>Math.round(v*k.dpr)/k.dpr;
+    k.el.style.transform=`translate3d(${sn(k.x)}px,${sn(Y)}px,0)`;
     critDraw(k,sx,sy);
-    const gY=d.gait==='fly'?Math.min(0,Y+k.alt):Y;
-    k.sh.style.transform=`translate3d(0,${(-Y).toFixed(1)}px,0) scale(${Math.max(.35,1+(d.gait==='fly'?-k.alt:gY)/60).toFixed(2)})`;k.sh.style.opacity=(d.gait==='fly'?Math.max(.08,.3-k.alt/400):Math.max(.25,1+Y/70)).toFixed(2);
-    if(k.bub&&k.bub.isConnected){const bw=k.bub.offsetWidth||170,cx=k.x+d.w/2,left=Math.max(8,Math.min(w-bw-8,cx-bw/2));k.bub.style.left=left+'px';k.bub.style.bottom=(d.h+12-Math.min(0,Y)*(d.gait==='fly'?1:.5))+'px';k.bub.style.setProperty('--tx',Math.max(16,Math.min(bw-16,cx-left))+'px')}
-    const gone=(k.dir>0&&k.x>w+30)||(k.dir<0&&k.x<-d.w-30)||(k.flee&&k.alt>innerHeight);
-    if(gone||busy){
-      if(k.bub)k.bub.remove();
+    const onG=k.st==='walk'||k.st==='perch',lift=k.y+(k.extra||0);
+    k.sh.style.transform=`translate3d(0,${(-lift).toFixed(1)}px,0) scale(${Math.max(.4,1+lift/60).toFixed(2)})`;k.sh.style.opacity=onG?Math.max(.25,1+lift/70).toFixed(2):'0';
+    const off=k.x>w+40||k.x<-d.w-40||k.fy<-120||k.fy>innerHeight+120;
+    if(off||busy){
       if(busy&&!k.leaving){k.leaving=true;k.el.style.transition='opacity .3s';k.el.style.opacity='0';setTimeout(()=>{k.el.remove()},320);W.crit.splice(W.crit.indexOf(k),1)}
       else if(!busy){k.el.remove();W.crit.splice(W.crit.indexOf(k),1)}}}}
+/* taps count only on the animal's drawn pixels, so the app underneath still works everywhere else */
+function critHit(x,y){for(const k of W.crit.slice().reverse()){if(k.leaving)continue;const r=k.cvs.getBoundingClientRect();if(x<r.left-6||x>r.right+6||y<r.top-6||y>r.bottom+6)continue;
+  const sx=k.cvs.width/r.width,sy=k.cvs.height/r.height,R=7,px=Math.round((x-r.left)*sx),py=Math.round((y-r.top)*sy),rx=Math.round(R*sx),ry=Math.round(R*sy);
+  const x0=Math.max(0,px-rx),y0=Math.max(0,py-ry),x1=Math.min(k.cvs.width,px+rx),y1=Math.min(k.cvs.height,py+ry);if(x1<=x0||y1<=y0)continue;
+  const dta=k.cx.getImageData(x0,y0,x1-x0,y1-y0).data;for(let i=3;i<dta.length;i+=4)if(dta[i]>60)return k}return null}
 window.__winterSpawn=k=>{const c=spawnCritter(k);return !!c};
-window.__crit={CRITTERS,critBake,critDraw};
+window.__crit={CRITTERS,critBake,critDraw};window.__critG=()=>critGround();window.critHit=(x,y)=>critHit(x,y);
 function spawnCritter(force){
   const ready=k=>{const im=critBake(k);return Object.values(im).every(i=>i.complete&&i.naturalWidth)};
   const kinds=['snowman','penguin','bear','reindeer','bird','owl','chickadee','seal','walrus','puffin','moose','husky','ermine','goat','leopard'].filter(ready),kind=CRITTERS[force]&&force!=='bunny'&&force!=='fox'?force:kinds[Math.floor(Math.random()*kinds.length)];if(!kind)return null;
@@ -2951,19 +2991,21 @@ function spawnCritter(force){
   const el=document.createElement('div');el.className='critter';el.dataset.kind=kind;el.setAttribute('role','img');el.setAttribute('aria-label','A '+({bird:'cardinal',bear:'polar bear cub',owl:'snowy owl',goat:'mountain goat',leopard:'snow leopard'}[kind]||kind)+' passing by');
   el.style.width=d.w+'px';el.style.height=d.h+'px';
   el.innerHTML=`<span class="shadow"></span><canvas class="ccv" width="${(d.w+2*P)*dpr}" height="${(d.h+2*P)*dpr}" style="left:${-P}px;bottom:${-P}px;width:${d.w+2*P}px;height:${d.h+2*P}px"></canvas>`;W.layer.appendChild(el);
-  const k={el,cx:el.querySelector('canvas').getContext('2d'),pad:P,dpr,sh:el.querySelector('.shadow'),kind,dir,x:dir>0?-d.w-10:innerWidth+10,y:0,ph:0,hopT:Math.random()*.5,age:0,pause:0,jump:0,jt:0,extra:0,land:0,boost:1,paused:false,moveAmt:1,rot:0,
-    alt:d.gait==='fly'?70+Math.random()*60:0,dep:d.gait==='fly'?0:Math.random()*.8,cvs:el.querySelector('canvas')};
+  const k={el,cx:el.querySelector('canvas').getContext('2d',{willReadFrequently:true}),pad:P,dpr,sh:el.querySelector('.shadow'),kind,dir,x:dir>0?-d.w-10:innerWidth+10,y:0,ph:0,hopT:Math.random()*.5,age:0,pause:0,jump:0,jt:0,extra:0,land:0,boost:1,paused:false,moveAmt:1,rot:0,
+    dep:0,cvs:el.querySelector('canvas'),st:'walk',fy:critGround(),vx:0,vy:0,surf:null};
+  if(d.gait==='fly'){k.st='fly';k.fy=130+Math.random()*(critGround()-300)}
+  else if(Math.random()<.4){k.st='air';k.x=30+Math.random()*(innerWidth-d.w-60);k.fy=-10;k.vx=dir*30;k.vy=0}
   el.style.transformOrigin='50% 100%';el._k=k;W.crit.push(k);return k}
 /* animals that bump into each other stop, face each other, say hi with a hop and a puff of snow, then turn back, chase, or walk past behind */
-function critMeet(dt){const L=W.crit.filter(k=>!k.leaving&&!k.meet&&!k.flee&&!k.slide&&CRITTERS[k.kind].gait!=='fly'&&(k.cool||0)<k.age);
+function critMeet(dt){const L=W.crit.filter(k=>!k.leaving&&!k.meet&&!k.flee&&!k.slide&&k.st==='walk'&&CRITTERS[k.kind].gait!=='fly'&&(k.cool||0)<k.age);
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],A=CRITTERS[a.kind],B=CRITTERS[b.kind];if(a.meet||b.meet)continue;
     const sa=1-a.dep*.32,sb=1-b.dep*.32,ca=a.x+A.w/2,cb=b.x+B.w/2,dx=cb-ca,gap=Math.abs(dx)-(A.w*sa+B.w*sb)/2;
-    const closing=(a.dir*dx>0||b.dir*-dx>0);if(!closing||gap>4||Math.abs(a.dep-b.dep)>.3)continue;
+    const same=(a.surf&&b.surf&&a.surf.el===b.surf.el)||(!a.surf&&!b.surf);const closing=(a.dir*dx>0||b.dir*-dx>0);if(!same||!closing||gap>4||Math.abs(a.fy-b.fy)>6)continue;
     const outs=['turn','chase','pass'],out=outs[Math.floor(Math.random()*3)],lead=Math.random()<.5?a:b,origA=a.dir,origB=b.dir;
     a.dir=dx>0?1:-1;b.dir=-a.dir;[a,b].forEach(k=>{k.pause=1.3;k.hopT=0;k.jump=14;k.jt=0;k.cool=k.age+6;
       k.meet={t:0,out,lead:k===lead,origDir:k===a?origA:origB,chaseDir:0,done:false};if(k.kind==='snowman')k.wob=1.4});
     if(out==='chase'){const runDir=lead===a?-a.dir:-b.dir;a.meet.chaseDir=runDir;b.meet.chaseDir=runDir}
-    const r=W.layer.getBoundingClientRect();setTimeout(()=>wpuff((ca+cb)/2,innerHeight-(W.cb||0)-10-Math.min(a.dep,b.dep)*30,8),260)}}
+    const r=W.layer.getBoundingClientRect();setTimeout(()=>wpuff((ca+cb)/2,a.fy-10,8),260)}}
 function wfx(x,y,ch,n){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='wfx';s.textContent=ch;
   s.style.left=(x-8+Math.random()*16)+'px';s.style.top=(y-10)+'px';s.style.setProperty('--dx',(Math.random()*60-30)+'px');s.style.setProperty('--dy',(-40-Math.random()*50)+'px');s.style.setProperty('--rot',(Math.random()*80-40)+'deg');
   s.style.animationDelay=(i*60)+'ms';document.body.appendChild(s);setTimeout(()=>s.remove(),1400)}}
@@ -2988,8 +3030,8 @@ function critterTap(el){
 /* tap the snowman: he tips over and splits into his three snowballs, which bounce, collide and roll off the screen
    (gravity, bounces that lose energy, rolling without slipping, ball-to-ball collisions) */
 const SBALLS=[{n:'b',cx:29,cy:58,r:17,det:'<circle cx="29" cy="53" r="1.9" fill="#26304d"/><circle cx="29" cy="61" r="1.9" fill="#26304d"/>'},
-  {n:'m',cx:29,cy:37,r:12.5,det:'<path d="M17 41 L4 31 M8 34.5 L4.5 37.5 M41 41 L54 31 M50 33.5 L53.5 36.8" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="29" cy="39" r="1.7" fill="#26304d"/><path d="M16.5 28.5 Q29 34 41.5 28.5 L41.5 32.5 Q29 38 16.5 32.5Z" fill="#e0344b"/><path d="M34 32 L38 43 L33.5 43.5 L31 33Z" fill="#c5263b"/>'},
-  {n:'h',cx:29,cy:20,r:9.5,det:'<circle cx="25.8" cy="18.5" r="1.5" fill="#26304d"/><circle cx="32.2" cy="18.5" r="1.5" fill="#26304d"/><path d="M29 21.2 L38 23.2 L29 24.6Z" fill="#ff8a2b"/><circle cx="23.5" cy="22.5" r="1.7" fill="#ffd0dc"/><circle cx="34.5" cy="22.5" r="1.7" fill="#ffd0dc"/><rect x="21.5" y="0" width="15" height="11" rx="1.6" fill="#26304d"/><rect x="21.5" y="6.5" width="15" height="2.4" fill="#e0344b"/><rect x="18" y="9.5" width="22" height="3.2" rx="1.6" fill="#26304d"/>'}];
+  {n:'m',cx:29,cy:37,r:12.5,det:'<path d="M17 41 L4 31 M8 34.5 L4.5 37.5 M41 41 L54 31 M50 33.5 L53.5 36.8" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="29" cy="39" r="1.7" fill="#26304d"/>'},
+  {n:'h',cx:29,cy:20,r:9.5,det:'<circle cx="25.8" cy="18.5" r="1.5" fill="#26304d"/><circle cx="32.2" cy="18.5" r="1.5" fill="#26304d"/><path d="M29 21.2 L38 23.2 L29 24.6Z" fill="#ff8a2b"/><circle cx="23.5" cy="22.5" r="1.7" fill="#ffd0dc"/><circle cx="34.5" cy="22.5" r="1.7" fill="#ffd0dc"/>'}];
 function snowmanTopple(k){
   const d=CRITTERS.snowman,dir=k.dir,dpr=k.dpr,ox=k.x;k.el.remove();W.crit.splice(W.crit.indexOf(k),1);
   const balls=SBALLS.map(B=>{const S=26,P=4,size=S*2+P*2,el=document.createElement('div');el.className='sball';el.style.width=el.style.height=size+'px';
@@ -3261,7 +3303,7 @@ body.winter .wtrees svg{width:100%;height:100%;display:block}
 /* snowfall canvas, critters, sparkles */
 #wsnow{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:4}
 #wcrit{position:fixed;left:0;right:0;bottom:var(--wcb,0px);height:0;z-index:6;pointer-events:none}
-.critter{position:absolute;bottom:0;left:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;will-change:transform;contain:layout style;-webkit-tap-highlight-color:transparent;backface-visibility:hidden}
+.critter{position:absolute;bottom:0;left:0;pointer-events:none;touch-action:manipulation;will-change:transform;contain:layout style;-webkit-tap-highlight-color:transparent;backface-visibility:hidden}
 .critter .ccv{position:absolute;pointer-events:none;display:block}
 .sball{position:absolute;left:0;bottom:0;pointer-events:none;will-change:transform;backface-visibility:hidden}.sball .sbimg{width:100%;height:100%;display:block}
 .critter .shadow{position:absolute;will-change:transform;left:14%;right:14%;bottom:-3px;height:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,15,50,.32),rgba(0,15,50,0));transform-origin:center}
