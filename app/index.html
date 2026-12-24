@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=200,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=210,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -549,6 +549,21 @@ body.v1 .prm:disabled{opacity:.6}
 .phs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .phs b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;color:var(--pcol)}.phs b.z{color:var(--mut)}
 .phs i{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden;display:block}.phs i span{display:block;height:100%;background:var(--pcol)}
+.pday{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.pdr{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr) auto 18px;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px;list-style:none;cursor:pointer;min-height:44px;box-sizing:border-box}
+.pdr::-webkit-details-marker{display:none}.pdr.none{cursor:default;color:var(--mut)}
+.pdl{font-weight:600}.pdr b{font-variant-numeric:tabular-nums;text-align:right}.pdr b small{font-weight:500;color:var(--mut)}
+.pdb{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.pdb span{display:block;height:100%;border-radius:3px}
+.pdc{width:18px;height:18px;display:grid;place-items:center}.pdd .pdc::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.pdd[open] .pdc::before{transform:translateY(2px) rotate(-135deg)}
+.pdd summary:focus-visible{outline:2px solid var(--pcol,currentColor);outline-offset:-2px;border-radius:8px}
+.pdi{list-style:none;margin:0;padding:4px 0 8px 6px;border-bottom:1px solid var(--line);animation:pdin .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pdin{from{opacity:0;transform:translateY(-6px)}}
+.pdi li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;font-size:14.5px}
+.pdk{width:20px;height:20px;border-radius:6px;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.pdn{overflow-wrap:anywhere}.pdi b{font-variant-numeric:tabular-nums}
+.pdmore{margin-top:10px;width:100%}
+@media (prefers-reduced-motion:reduce){.pdi{animation:none}.pdd .pdc::before{transition:none}}
 .act{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}.act i{aspect-ratio:1;border-radius:5px;background:var(--line)}
 .actl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
 button.pl{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;min-height:68px;padding:12px 4px;cursor:pointer}
@@ -1591,8 +1606,19 @@ $('sgm').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openSg)closeSug()});
 /* player stats card */
 let openPl=null;
-function openPlayer(id){openPl=id;renderPlayer();$('plm').hidden=false;const c=$('plmp').querySelector('.cls');if(c)c.focus()}
+function openPlayer(id){if(openPl!==id){plOpenDays.clear();plDaysShown=14}openPl=id;renderPlayer();$('plm').hidden=false;const c=$('plmp').querySelector('.cls');if(c)c.focus()}
 function closePlayer(){const id=openPl;openPl=null;$('plm').hidden=true;const b=$('pls').querySelector(`[data-pid="${CSS.escape(id||'')}"]`);if(b)b.focus()}
+/* daily points: one row per day of the season, newest first; the arrow opens exactly what they checked off */
+const plOpenDays=new Set();let plDaysShown=14;
+function dailyList(id,c,col){const nd=Math.max(1,diff(c.start,today())+1),s0=parse(c.start),days=[];
+  for(let i=nd-1;i>=0;i--){const d=key(add(s0,i)),m=dayMap(id,d),items=Object.keys(m).filter(h=>H()[h]).map(h=>({h:H()[h],at:+m[h]||0})).sort((a,b)=>a.at-b.at);days.push({d,items,v:items.reduce((t,x)=>t+(+x.h.pts||0),0)})}
+  const mx=Math.max(1,...days.map(x=>x.v)),shown=days.slice(0,plDaysShown),tm=t=>t>1e12?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  return `<h3>Daily points</h3><div class="pday">${shown.map(x=>{const lbl=x.d===today()?'Today':diff(x.d,today())===1?'Yesterday':parse(x.d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+    const bar=`<i class="pdb"><span style="width:${x.v/mx*100}%;background:${col}"></span></i>`;
+    if(!x.items.length)return `<div class="pdr none"><span class="pdl">${esc(lbl)}</span>${bar}<b>0</b><span class="pdc" aria-hidden="true"></span></div>`;
+    return `<details class="pdd" data-day="${x.d}"${plOpenDays.has(x.d)?' open':''}><summary class="pdr"><span class="pdl">${esc(lbl)}</span>${bar}<b>${x.v}<small> pts</small></b><span class="pdc" aria-hidden="true"></span></summary>
+      <ul class="pdi">${x.items.map(it=>`<li><span class="pdk" style="background:${col}">✓</span><span class="pdn">${esc(it.h.name)}</span><span class="mut">${tm(it.at)}</span><b>+${+it.h.pts||0}</b></li>`).join('')}</ul></details>`}).join('')}</div>
+  ${days.length>plDaysShown?`<button type="button" class="btn ghost pdmore" data-pdmore>Show ${Math.min(14,days.length-plDaysShown)} more days</button>`:''}`}
 function renderPlayer(){
   if(!openPl)return;const id=openPl,p=P()[id];if(!p){closePlayer();return}
   const c=cfg(),{sw}=phase(),col=pc(id),nm=name(id),isA=admins().includes(id);
@@ -1615,6 +1641,7 @@ function renderPlayer(){
     </div>
     <h3>Top habit</h3><p style="margin:0;font-weight:600">${top?`${esc(H()[top[0]].name)} <span class="mut">· logged ${top[1]} time${top[1]===1?'':'s'} this month</span>`:'<span class="mut">No check-ins yet this month.</span>'}</p>
     <h3>Last 14 days</h3><div class="act">${last.map(d=>{const v=pts(id,d);return `<i title="${fmt(parse(d))}: ${v} pts" style="${v?`background:color-mix(in srgb,${col} ${30+Math.round(v/dmax*70)}%,var(--line))`:''}"></i>`}).join('')}</div><div class="actl"><span>${fmt(parse(last[0]))}</span><span>Today</span></div>
+    ${dailyList(id,c,col)}
     <div class="pcheer"><span>👏 ${cheersWeek(id)} cheer${cheersWeek(id)===1?'':'s'} this week</span></div>
     ${(()=>{const tr=trophies(id);return tr.length?`<h3>Trophies</h3><div class="trl">${tr.map(x=>`<span class="trc">🏆 ${esc(x.month)} champion</span>`).join('')}</div>`:''})()}
     ${(()=>{const bs=badgesOf(id),g=bs.filter(b=>b.got).length;return `<h3>Badges <span class="mut" style="font-weight:400">${g} of ${bs.length}</span></h3><div class="bdg">${bs.map(b=>`<div class="bd ${b.got?'got':''}" title="${esc(b.desc)}"><span class="bi" aria-hidden="true">${b.ic}</span><b>${esc(b.name)}</b><small>${b.got?esc(b.desc):`${b.v}/${b.n} · ${esc(b.desc)}`}</small></div>`).join('')}</div>`})()}
@@ -1622,7 +1649,8 @@ function renderPlayer(){
 }
 $('lb').addEventListener('click',e=>{const b=e.target.closest('[data-cheer]');if(b)toggleCheer(b.dataset.cheer)});
 $('pls').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b)openPlayer(b.dataset.pid)});
-$('plm').addEventListener('click',e=>{const cb=e.target.closest('[data-cheer2]');if(cb){toggleCheer(cb.dataset.cheer2);return}if(e.target.id==='plm'||e.target.closest('.cls'))closePlayer()});
+$('plm').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('.pdd');if(!d)return;d.open?plOpenDays.add(d.dataset.day):plOpenDays.delete(d.dataset.day)},true);
+$('plm').addEventListener('click',e=>{if(e.target.closest('[data-pdmore]')){plDaysShown+=14;renderPlayer();return}const cb=e.target.closest('[data-cheer2]');if(cb){toggleCheer(cb.dataset.cheer2);return}if(e.target.id==='plm'||e.target.closest('.cls'))closePlayer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openPl)closePlayer()});
 function dropSuggestion(){
   const n=$('sgn').value.trim().slice(0,40);if(!n){$('sgn').focus();return}
@@ -1968,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.0';
+const APP_VER='2.1';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=200;
+const WEB_VER=210;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
