@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=240,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=250,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.4';
+const APP_VER='2.5';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=240;
+const WEB_VER=250;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -3019,7 +3019,7 @@ function wpuff(x,y,n){const c=document.createElement('span');c.className='wcloud
   for(let i=0;i<n;i++){const s=document.createElement('span');s.className='wpuff';s.style.left=x+'px';s.style.top=y+'px';
   const a=Math.random()*Math.PI,r=28+Math.random()*48;s.style.setProperty('--dx',Math.cos(a)*r*(Math.random()<.5?-1:1)+'px');s.style.setProperty('--dy',-Math.sin(a)*r+'px');
   s.style.width=s.style.height=(6+Math.random()*9)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1000)}}
-function snowKick(x,y,dir){for(let i=0;i<2;i++){const s=document.createElement('span');s.className='wpuff wkick';s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--dx',(-dir*(10+Math.random()*26))+'px');s.style.setProperty('--dy',(-6-Math.random()*20)+'px');s.style.width=s.style.height=(3+Math.random()*5)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),850)}}
+function snowKick(x,y,dir){for(let i=0;i<4;i++){const s=document.createElement('span');s.className='wpuff wkick';s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--dx',(-dir*(16+Math.random()*44))+'px');s.style.setProperty('--dy',(-10-Math.random()*34)+'px');s.style.width=s.style.height=(6+Math.random()*9)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),950)}}
 function critterTap(el){
   const k=el._k;if(!k||k.tapped>performance.now())return;k.tapped=performance.now()+900;buzz(14);
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,top=r.top,spin=(deg,ms)=>{k.spin={t0:performance.now(),dur:ms,deg}};
@@ -3039,34 +3039,40 @@ const SBALLS=[{n:'b',cx:29,cy:58,r:17,det:'<circle cx="29" cy="53" r="1.9" fill=
   {n:'m',cx:29,cy:37,r:12.5,det:'<path d="M17 41 L4 31 M8 34.5 L4.5 37.5 M41 41 L54 31 M50 33.5 L53.5 36.8" stroke="#6b4423" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="29" cy="39" r="1.7" fill="#26304d"/><path d="M16.5 28.5 Q29 34 41.5 28.5 L41.5 32.5 Q29 38 16.5 32.5Z" fill="#e0344b"/><path d="M34 32 L38 43 L33.5 43.5 L31 33Z" fill="#c5263b"/>'},
   {n:'h',cx:29,cy:20,r:9.5,det:'<circle cx="25.8" cy="18.5" r="1.5" fill="#26304d"/><circle cx="32.2" cy="18.5" r="1.5" fill="#26304d"/><path d="M29 21.2 L38 23.2 L29 24.6Z" fill="#ff8a2b"/><circle cx="23.5" cy="22.5" r="1.7" fill="#ffd0dc"/><circle cx="34.5" cy="22.5" r="1.7" fill="#ffd0dc"/><rect x="21.5" y="0" width="15" height="11" rx="1.6" fill="#26304d"/><rect x="21.5" y="6.5" width="15" height="2.4" fill="#e0344b"/><rect x="18" y="9.5" width="22" height="3.2" rx="1.6" fill="#26304d"/>'}];
 function snowmanTopple(k){
-  const d=CRITTERS.snowman,dir=k.dir,dpr=k.dpr,ox=k.x;k.el.remove();W.crit.splice(W.crit.indexOf(k),1);
+  const d=CRITTERS.snowman,dir=k.dir,dpr=k.dpr,ox=k.x,base=k.fy,G=critGround();k.el.remove();W.crit.splice(W.crit.indexOf(k),1);
+  /* he falls apart right where he stood (on a card or on the snow), then the balls roll along it and drop off its edge */
   const balls=SBALLS.map(B=>{const S=26,P=4,size=S*2+P*2,el=document.createElement('div');el.className='sball';el.style.width=el.style.height=size+'px';
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${size*dpr*1.5}" height="${size*dpr*1.5}" viewBox="${B.cx-S-P} ${B.cy-S-P} ${size} ${size}"><style>.o *{fill:${d.oc}!important;stroke:${d.oc}!important;stroke-width:3px}</style><g class="o"><circle cx="${B.cx}" cy="${B.cy}" r="${B.r}" fill="#fbfdff"/></g><circle cx="${B.cx}" cy="${B.cy}" r="${B.r}" fill="#fbfdff"/>${B.det}</svg>`;
     const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);im.className='sbimg';im.draggable=false;el.appendChild(im);W.layer.appendChild(el);
-    /* positions in px: x across the screen, y up from the ground */
-    return{el,half:size/2,r:B.r,m:B.r*B.r,x:ox+B.cx,y:76-B.cy,vx:0,vy:0,a:0,w:0}});
-  const [b0]=balls,px=b0.x,py=0;let th=0,om=0,phase=0,last=performance.now(),age=0;
-  const G=1500,draw=()=>balls.forEach(b=>{b.el.style.transform=`translate3d(${(b.x-b.half).toFixed(2)}px,${(-(b.y-b.half)).toFixed(2)}px,0) rotate(${b.a.toFixed(3)}rad)`});
+    /* screen coordinates, y grows downward; (x,y) is the ball's centre */
+    return{el,half:size/2,r:B.r,m:B.r*B.r,x:ox+B.cx,y:base-76+B.cy,vx:0,vy:0,a:0,w:0,sup:null,stop:null}});
+  const px=balls[0].x,py=base;let th=0,om=0,phase=0,last=performance.now(),age=0;
   const rel=balls.map(b=>({dx:b.x-px,dy:b.y-py}));
-  function step(now){const dt=Math.min(.033,(now-last)/1000);last=now;age+=dt;
+  const draw=()=>{const g=critGround();balls.forEach(b=>{b.el.style.transform=`translate3d(${(b.x-b.half).toFixed(2)}px,${(b.y-g+b.half).toFixed(2)}px,0) rotate(${b.a.toFixed(3)}rad)`})};
+  const surfaces=()=>{critPlats(performance.now());return (W.catch||[]).map(p=>({el:p.el,t:p.el.isConnected?p.el.getBoundingClientRect().top:p.t,l:p.l,r:p.r}))};
+  function step(now){const dt=Math.min(.033,(now-last)/1000);last=now;age+=dt;const g=critGround();
     if(phase===0){/* tipping over as one stiff stack around the bottom edge */
-      om+=(7*Math.sin(th)+1.4)*dt;th+=om*dt;
-      balls.forEach((b,i)=>{if(i===0){b.a=dir*th*.5;return}const c=Math.cos(th),s=Math.sin(th),r0=rel[i];b.x=px+(r0.dx*c+r0.dy*s)*dir;b.y=py+(r0.dy*c-r0.dx*s*dir*dir);b.a=dir*th});
-      if(th>.75){phase=1;balls.forEach((b,i)=>{if(i===0){b.vx=dir*90;b.w=b.vx/b.r;return}const R=Math.hypot(rel[i].dx,rel[i].dy);b.vx=dir*om*R*Math.cos(th);b.vy=-om*R*Math.sin(th);b.w=dir*om})}}
-    else{
-      balls.forEach(b=>{b.vy-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-        if(b.y<b.r){/* hit the ground: bounce with energy loss, friction turns sliding into rolling */
-          if(b.vy<-180)wpuff(b.x,innerHeight-(W.cb||0)-2,Math.min(10,Math.round(-b.vy/90)));
-          b.y=b.r;b.vy=-b.vy*.38;if(Math.abs(b.vy)<35)b.vy=0;
+      om+=(7*Math.sin(th)+1.4)*dt;th+=om*dt;const a=th*dir,c=Math.cos(a),s=Math.sin(a);
+      balls.forEach((b,i)=>{if(i===0){b.a=a*.5;return}const r0=rel[i];b.x=px+r0.dx*c-r0.dy*s;b.y=py+r0.dx*s+r0.dy*c;b.a=a});
+      if(th>.75){phase=1;const ws=dir*om;balls.forEach((b,i)=>{if(i===0){b.vx=dir*90;b.w=b.vx/b.r;return}const dx=b.x-px,dy=b.y-py;b.vx=-ws*dy;b.vy=ws*dx;b.w=ws})}}
+    else{const S=surfaces();
+      balls.forEach(b=>{
+        /* the surface right under the ball (its own card first, so it rides along when the page scrolls) */
+        let top=g,el=null;for(const p of S){if(b.x>=p.l&&b.x<=p.r&&p.t>=b.y+b.r-3&&p.t<top){top=p.t;el=p.el}}
+        b.vy+=CRIT_G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+        if(b.y+b.r>=top){/* hit it: bounce with energy loss, friction turns sliding into rolling */
+          if(b.vy>260)wpuff(b.x,top-2,Math.min(10,Math.round(b.vy/110)));
+          b.y=top-b.r;b.vy=-b.vy*.38;if(Math.abs(b.vy)<40)b.vy=0;
           const roll=b.vx/b.r;b.w+=(roll-b.w)*Math.min(1,dt*14);b.vx=b.w*b.r;
-          b.vx*=1-.12*dt;if(Math.abs(b.vx)<110)b.vx=dir*Math.max(110,Math.abs(b.vx))*(1+ (17-b.r)/30);b.w=b.vx/b.r}
+          b.vx*=1-.12*dt;if(Math.abs(b.vx)<110)b.vx=dir*Math.max(110,Math.abs(b.vx))*(1+(17-b.r)/30);b.w=b.vx/b.r;
+          if(Math.random()<.5)snowKick(b.x-Math.sign(b.vx)*b.r*.6,top-2,Math.sign(b.vx)||dir)}
+        if(b.y-b.r<0&&b.vy<0){b.y=b.r;b.vy=-b.vy*.3}
         b.a+=b.w*dt});
-      /* balls knock into each other */
       for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const A=balls[i],B=balls[j],dx=B.x-A.x,dy=B.y-A.y,dist=Math.hypot(dx,dy),min=A.r+B.r;
         if(dist>0&&dist<min){const nx=dx/dist,ny=dy/dist,ov=(min-dist),tm=A.m+B.m;A.x-=nx*ov*B.m/tm;A.y-=ny*ov*B.m/tm;B.x+=nx*ov*A.m/tm;B.y+=ny*ov*A.m/tm;
           const rv=(B.vx-A.vx)*nx+(B.vy-A.vy)*ny;if(rv<0){const jI=-(1.4)*rv/(1/A.m+1/B.m);A.vx-=jI*nx/A.m;A.vy-=jI*ny/A.m;B.vx+=jI*nx/B.m;B.vy+=jI*ny/B.m}}}}
     draw();
-    const W2=innerWidth,gone=balls.every(b=>b.x<-b.r*2-10||b.x>W2+b.r*2+10);
+    const gone=balls.every(b=>b.x<-b.r*2-10||b.x>innerWidth+b.r*2+10);
     if(gone||age>12||critterBusy()){balls.forEach(b=>b.el.remove());return}
     requestAnimationFrame(step)}
   draw();requestAnimationFrame(step)}
@@ -3358,7 +3364,7 @@ body.winter .wtrees svg{width:100%;height:100%;display:block}
 .wpuff{position:fixed;z-index:7;pointer-events:none;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(143,162,196,.55),0 2px 8px rgba(40,70,130,.35);animation:wfloat .95s cubic-bezier(.2,.7,.3,1) forwards}
 .wcloud{position:fixed;z-index:7;pointer-events:none;width:70px;height:46px;margin:-23px 0 0 -35px;border-radius:50%;background:radial-gradient(closest-side,#fff 0,#fff 45%,rgba(255,255,255,.75) 70%,rgba(255,255,255,0) 100%);filter:drop-shadow(0 2px 6px rgba(40,70,130,.35));animation:wcloud .7s ease-out forwards}
 @keyframes wcloud{0%{transform:scale(.3);opacity:1}60%{opacity:.9}100%{transform:scale(1.6);opacity:0}}
-.wpuff.wkick{background:#f4f9ff;box-shadow:0 0 4px rgba(255,255,255,.9),0 0 0 .5px rgba(120,150,200,.5);animation-duration:.75s}
+.wpuff.wkick{background:#f4f9ff;box-shadow:0 0 0 1px rgba(143,162,196,.5),0 2px 6px rgba(40,70,130,.3);animation-duration:.9s}
 @media (prefers-reduced-motion:reduce){#wsnow,#wcrit{display:none}}
 </style>
 
