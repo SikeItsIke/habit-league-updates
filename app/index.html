@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=210,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=220,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.1';
+const APP_VER='2.2';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=210;
+const WEB_VER=220;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2893,10 +2893,21 @@ function critDraw(k,sx,sy){const d=CRITTERS[k.kind],c=k.cx,P=k.pad,dpr=k.dpr,img
 function critterBusy(){const ae=document.activeElement;return (ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))||view==='chat'||['lgm','plm','sgm','rcm','perm','stm'].some(i=>$(i)&&!$(i).hidden)}
 function critterStep(t,dt){
   if(!W.cbT||t-W.cbT>500){W.cbT=t;const tabs=$('tabs'),v=(tabs&&!tabs.hidden&&getComputedStyle(tabs).position==='fixed'?tabs.offsetHeight+2:8);if(v!==W.cb){W.cb=v;W.layer.style.setProperty('--wcb',v+'px')}}
-  if(t>W.spawnT){W.spawnT=t+9000+Math.random()*16000;if(W.crit.length<2&&!critterBusy())spawnCritter()}
+  if(t>W.spawnT){W.spawnT=t+9000+Math.random()*16000;if(W.crit.length<3&&!critterBusy())spawnCritter()}
+  critMeet(dt);
   const w=innerWidth,busy=critterBusy();
   for(const k of W.crit.slice()){
+    if(!k.el.isConnected&&!k.leaving){W.crit.splice(W.crit.indexOf(k),1);continue}
     const d=CRITTERS[k.kind];k.age+=dt;if(k.perk>0)k.perk-=dt;if(k.wave>0)k.wave-=dt;if(k.hatT>0)k.hatT-=dt;if(k.flap>0)k.flap-=dt;
+    /* depth: each animal wanders nearer and farther while it walks */
+    if(d.gait!=='fly'){if(!k.dT||k.age>k.dT){k.dT=k.age+3+Math.random()*4;k.dGoal=Math.random()*.85}k.dep+=(k.dGoal-k.dep)*Math.min(1,dt*.55)}
+    if(k.meet){k.meet.t+=dt;const m=k.meet;
+      if(m.t>1.25&&!m.done){m.done=true;k.pause=0;k.paused=true;
+        if(m.out==='turn'){k.dir=-k.dir;k.boost=1.35}
+        else if(m.out==='chase'){k.dir=m.chaseDir;k.boost=m.lead?1.9:2.1}
+        else if(m.out==='pass'){k.dir=m.origDir;if(m.lead){k.dGoal=Math.min(1,k.dep+.55);k.dT=k.age+4}else{k.dGoal=Math.max(0,k.dep-.3);k.dT=k.age+4}}}
+      if(m.t>3)k.meet=null}
+    if(k.wob>0)k.wob-=dt;
     let moving=k.pause<=0;
     if(k.pause>0){k.pause-=dt;if(k.pause<=0)k.hopT=0}
     else if(d.gait==='hop'){const dur=1/(d.rate*.5)/k.boost;k.hopT+=dt/dur;
@@ -2911,13 +2922,16 @@ function critterStep(t,dt){
     if(k.slide)k.slideA=Math.min(1,(k.slideA||0)+dt*5);if(k.slideA)rot+=k.slideA*1.25;
     if(k.stand>0){k.stand-=dt;const e=Math.sin(Math.min(1,(1.1-k.stand)/1.1)*Math.PI);rot-=e*.5}
     if(k.spin){const p=Math.min(1,(t-k.spin.t0)/k.spin.dur),q=1-Math.pow(1-p,3);rot+=k.spin.deg*q*Math.PI/180;if(p>=1)k.spin=null}
+    if(k.wob>0)rot+=Math.sin(k.age*16)*.16*Math.min(1,k.wob);
     k.rot=rot;
     if(k.jump>0){k.jt+=dt;const T=.62,p=Math.min(1,k.jt/T);k.extra=-4*k.jump*p*(1-p);if(p>=1){k.jump=0;k.extra=0;k.land=.14}}
     if(k.trail&&k.pause<=0&&d.gait!=='fly'){k.trT=(k.trT||0)+dt;if(k.trT>.05){k.trT=0;const fx=k.x+(k.dir>0?d.w*.2:d.w*.8),fy=innerHeight-(W.cb||0)+k.y-4;snowKick(fx,fy,k.dir)}}
     let sx=1,sy=1;if(k.land>0){k.land-=dt;const q=Math.max(0,k.land)/.14;sx=1+.12*q;sy=1-.14*q}else if(d.gait==='hop'&&k.y<-2){sy=1.05;sx=.96}
     const Y=k.y+(k.extra||0)+(k.slideA?d.h*.22*k.slideA:0);
-    const sn=v=>Math.round(v*k.dpr)/k.dpr;
-    k.el.style.transform=`translate3d(${sn(k.x)}px,${sn(Y)}px,0)`;
+    const sn=v=>Math.round(v*k.dpr)/k.dpr,dp=k.dep||0,sc=1-dp*.32;
+    k.el.style.transform=`translate3d(${sn(k.x)}px,${sn(Y-dp*30)}px,0) scale(${sc.toFixed(3)})`;
+    const zi=String(30-Math.round(dp*20));if(k.el.style.zIndex!==zi)k.el.style.zIndex=zi;
+    const op=(1-dp*.22).toFixed(2);if(k.cvs.style.opacity!==op)k.cvs.style.opacity=op;
     critDraw(k,sx,sy);
     const gY=d.gait==='fly'?Math.min(0,Y+k.alt):Y;
     k.sh.style.transform=`translate3d(0,${(-Y).toFixed(1)}px,0) scale(${Math.max(.35,1+(d.gait==='fly'?-k.alt:gY)/60).toFixed(2)})`;k.sh.style.opacity=(d.gait==='fly'?Math.max(.08,.3-k.alt/400):Math.max(.25,1+Y/70)).toFixed(2);
@@ -2938,8 +2952,18 @@ function spawnCritter(force){
   el.style.width=d.w+'px';el.style.height=d.h+'px';
   el.innerHTML=`<span class="shadow"></span><canvas class="ccv" width="${(d.w+2*P)*dpr}" height="${(d.h+2*P)*dpr}" style="left:${-P}px;bottom:${-P}px;width:${d.w+2*P}px;height:${d.h+2*P}px"></canvas>`;W.layer.appendChild(el);
   const k={el,cx:el.querySelector('canvas').getContext('2d'),pad:P,dpr,sh:el.querySelector('.shadow'),kind,dir,x:dir>0?-d.w-10:innerWidth+10,y:0,ph:0,hopT:Math.random()*.5,age:0,pause:0,jump:0,jt:0,extra:0,land:0,boost:1,paused:false,moveAmt:1,rot:0,
-    alt:d.gait==='fly'?70+Math.random()*60:0};
-  el._k=k;W.crit.push(k);return k}
+    alt:d.gait==='fly'?70+Math.random()*60:0,dep:d.gait==='fly'?0:Math.random()*.8,cvs:el.querySelector('canvas')};
+  el.style.transformOrigin='50% 100%';el._k=k;W.crit.push(k);return k}
+/* animals that bump into each other stop, face each other, say hi with a hop and a puff of snow, then turn back, chase, or walk past behind */
+function critMeet(dt){const L=W.crit.filter(k=>!k.leaving&&!k.meet&&!k.flee&&!k.slide&&CRITTERS[k.kind].gait!=='fly'&&(k.cool||0)<k.age);
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],A=CRITTERS[a.kind],B=CRITTERS[b.kind];if(a.meet||b.meet)continue;
+    const sa=1-a.dep*.32,sb=1-b.dep*.32,ca=a.x+A.w/2,cb=b.x+B.w/2,dx=cb-ca,gap=Math.abs(dx)-(A.w*sa+B.w*sb)/2;
+    const closing=(a.dir*dx>0||b.dir*-dx>0);if(!closing||gap>4||Math.abs(a.dep-b.dep)>.3)continue;
+    const outs=['turn','chase','pass'],out=outs[Math.floor(Math.random()*3)],lead=Math.random()<.5?a:b,origA=a.dir,origB=b.dir;
+    a.dir=dx>0?1:-1;b.dir=-a.dir;[a,b].forEach(k=>{k.pause=1.3;k.hopT=0;k.jump=14;k.jt=0;k.cool=k.age+6;
+      k.meet={t:0,out,lead:k===lead,origDir:k===a?origA:origB,chaseDir:0,done:false};if(k.kind==='snowman')k.wob=1.4});
+    if(out==='chase'){const runDir=lead===a?-a.dir:-b.dir;a.meet.chaseDir=runDir;b.meet.chaseDir=runDir}
+    const r=W.layer.getBoundingClientRect();setTimeout(()=>wpuff((ca+cb)/2,innerHeight-(W.cb||0)-10-Math.min(a.dep,b.dep)*30,8),260)}}
 function wfx(x,y,ch,n){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='wfx';s.textContent=ch;
   s.style.left=(x-8+Math.random()*16)+'px';s.style.top=(y-10)+'px';s.style.setProperty('--dx',(Math.random()*60-30)+'px');s.style.setProperty('--dy',(-40-Math.random()*50)+'px');s.style.setProperty('--rot',(Math.random()*80-40)+'deg');
   s.style.animationDelay=(i*60)+'ms';document.body.appendChild(s);setTimeout(()=>s.remove(),1400)}}
