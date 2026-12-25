@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=250,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=260,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.5';
+const APP_VER='2.6';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=250;
+const WEB_VER=260;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2909,7 +2909,7 @@ function critLeap(k,d,plats){const G=critGround(),cx=k.x+d.w/2,pow=d.leap||1;
   if(!opts.length)return false;const o=opts[Math.floor(Math.random()*opts.length)],dx=o.tx-cx,dy=o.ty-k.fy,T=Math.max(.45,Math.min(1,.42+Math.abs(dx)/600+Math.max(0,-dy)/850));
   k.st='air';k.vx=dx/T;k.vy=(dy-CRIT_G*T*T/2)/T;if(Math.abs(k.vx)>4)k.dir=k.vx>0?1:-1;k.surf=null;k.jumpS=1;return true}
 function critFlyTarget(k,d,plats){const G=critGround();k.legs=(k.legs||0)+1;
-  if(k.legs>6||k.flee){k.tx=k.dir>0?innerWidth+80:-d.w-80;k.ty=k.flee?-160:80+Math.random()*(G*.5);k.leaving2=true;k.perchP=null;return}
+  if(k.legs>3||k.flee){k.tx=k.dir>0?innerWidth+80:-d.w-80;k.ty=k.flee?-160:80+Math.random()*(G*.5);k.leaving2=true;k.perchP=null;return}
   if(plats.length&&Math.random()<.4){const p=plats[Math.floor(Math.random()*plats.length)];k.perchP=p;k.tx=Math.max(p.l,Math.min(p.r-d.w,p.l+Math.random()*(p.r-p.l-d.w)));k.ty=p.t;return}
   k.perchP=null;k.tx=20+Math.random()*(innerWidth-d.w-40);k.ty=110+Math.random()*(G-260)}
 function critterStep(t,dt){
@@ -2991,7 +2991,12 @@ window.__winterSpawn=k=>{const c=spawnCritter(k);return !!c};
 window.__crit={CRITTERS,critBake,critDraw};window.__critG=()=>critGround();window.critHit=(x,y)=>critHit(x,y);
 function spawnCritter(force){
   const ready=k=>{const im=critBake(k);return Object.values(im).every(i=>i.complete&&i.naturalWidth)};
-  const kinds=['snowman','penguin','bear','reindeer','bird','owl','chickadee','seal','walrus','puffin','moose','husky','ermine','goat','leopard'].filter(ready),kind=CRITTERS[force]&&force!=='bunny'&&force!=='fox'?force:kinds[Math.floor(Math.random()*kinds.length)];if(!kind)return null;
+  /* birds are rarer: never two on screen, and the arrival right after a bird is always a ground animal */
+  const birdOut=W.crit.some(c=>CRITTERS[c.kind].gait==='fly'&&!c.leaving),noBird=birdOut||W.lastFly;
+  const ground=['snowman','penguin','bear','reindeer','seal','walrus','puffin','moose','husky','ermine','goat','leopard'].filter(ready),fly=['bird','owl','chickadee'].filter(ready);
+  const pickFly=!noBird&&fly.length&&Math.random()<.14,pool=pickFly?fly:ground;
+  const kind=CRITTERS[force]&&force!=='bunny'&&force!=='fox'?force:pool[Math.floor(Math.random()*pool.length)];if(!kind)return null;
+  W.lastFly=CRITTERS[kind].gait==='fly';
   const d=CRITTERS[kind],dir=Math.random()<.5?1:-1;
   const P=Math.ceil(Math.max(d.w,d.h)*.6),dpr=Math.min(devicePixelRatio||1,3);
   const el=document.createElement('div');el.className='critter';el.dataset.kind=kind;el.setAttribute('role','img');el.setAttribute('aria-label','A '+({bird:'cardinal',bear:'polar bear cub',owl:'snowy owl',goat:'mountain goat',leopard:'snow leopard'}[kind]||kind)+' passing by');
