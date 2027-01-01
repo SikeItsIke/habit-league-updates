@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=290,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=300,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.9';
+const APP_VER='3.0';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=290;
+const WEB_VER=300;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2722,7 +2722,7 @@ if(!ONLINE)status('Demo mode: the other players are sample rivals with made-up c
   try{localStorage.removeItem('hl-ota-pending')}catch(_){}
   try{cancelReadyNotice()}catch(_){}
   try{const lv=+ls.get('hl-lastver')||0;if(lv&&lv<WEB_VER){const n=localStorage.getItem('hl-ota-notes')||'';setTimeout(()=>{toast(`✨ Updated to ${verName(WEB_VER)}${n?': '+n:''}`)},1800)}ls.set('hl-lastver',WEB_VER)}catch(_){}
-  setTimeout(()=>checkUpdates(false),4000);
+  setTimeout(()=>checkUpdates(false),600);
 })();
 /* ---- 2026 Wrapped: your year in numbers ---- */
 const NY_MOTIVATE=['New year, clean slate. Every streak starts with day one.','Small habits, every day, all year. That’s how 2027 gets won.','Last year is in the books. This year, you set the pace.','Show up today. Then do it again tomorrow. That’s the whole secret.','2027 is 365 chances to check something off. Let’s go.'];
@@ -2778,7 +2778,8 @@ async function nySchedule(){
     try{await NP.LocalNotifications.schedule({notifications:list})}catch(_){}}}
 /* the ribbon: covers the whole app on the first visit of 2027 until you tap it three times to snap it */
 function nyRibbon(){
-  const n=nyNow();if(n<NY_AT||n>NY_END||ls.get('hl-ny27-cut')||$('nyrib'))return;
+  const n=nyNow();if(n<NY_AT||n>NY_END||ls.get('hl-ny27-cut')||$('nyrib')||$('nyceleb'))return;
+  if(!ls.get('hl-ny27-celeb')){ls.set('hl-ny27-celeb',1);window.__nyCeleb=1;try{nyCelebrate()}catch(_){}setTimeout(()=>{try{nyRibbon()}catch(_){}},3600);return}
   const o=document.createElement('div');o.id='nyrib';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Happy New Year 2027. Tap the ribbon to cut it.');
   o.innerHTML=`<canvas id="nyfw" aria-hidden="true"></canvas><div class="nyhead"><div class="nyy">2027</div><div class="nyt">Happy New Year!</div><div class="nym">${NY_MOTIVATE[Math.floor(Math.random()*NY_MOTIVATE.length)]}</div><div class="nys" id="nys">Tap the ribbon 3 times to cut it</div></div>
     <button type="button" class="nyband" id="nyband" aria-label="Tap to cut the ribbon"><span class="nyl"><i></i></span><span class="nyr"><i></i></span>
@@ -2804,12 +2805,17 @@ function nyRibbon(){
     try{wpuff(r.left+r.width/2,r.top+r.height/2,20)}catch(_){}
     setTimeout(()=>{alive=false;o.classList.add('gone');document.body.classList.remove('nyon');setTimeout(()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);o.remove()},650);
       try{nyWrapShow()}catch(_){toast('🎆 Happy New Year! Go get those first check-ins of 2027.')}},1500)});
-  /* everything else in the app waits until the ribbon is cut */
+  /* everything else in the app waits until the ribbon is cut: trying to scroll or tap makes the page jitter */
   o.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();band.focus()}});
+  let jt=0;const jitter=()=>{if(taps>=3||performance.now()-jt<380)return;jt=performance.now();buzz(10);
+    [document.querySelector('.top'),$('app'),band].forEach(el=>{if(!el)return;el.classList.remove('nyjit');void el.offsetWidth;el.classList.add('nyjit');setTimeout(()=>el.classList.remove('nyjit'),400)})};
+  o.addEventListener('pointerdown',e=>{if(!e.target.closest('#nyband'))jitter()});
+  o.addEventListener('wheel',e=>{e.preventDefault();jitter()},{passive:false});
+  o.addEventListener('touchmove',e=>{e.preventDefault();jitter()},{passive:false});
 }
 try{nySchedule()}catch(_){}
 setInterval(()=>{try{if(nyNow()<NY_AT&&T&&ME&&ME.id&&(!window.__nyLast||Date.now()-window.__nyLast>600000)){window.__nyLast=Date.now();nySchedule()}}catch(_){}},15000);
-setInterval(()=>{try{nyRibbon()}catch(_){}},5000);setTimeout(()=>{try{nyRibbon()}catch(_){}},600);
+setInterval(()=>{try{nyRibbon()}catch(_){}},5000);setTimeout(()=>{try{nyRibbon()}catch(_){}},2600);
 function clearAllNotifs(){if(!NATIVE)return;try{NP.LocalNotifications&&NP.LocalNotifications.removeAllDeliveredNotifications&&NP.LocalNotifications.removeAllDeliveredNotifications()}catch(_){}
   try{const P=PUSH();P&&P.removeAllDeliveredNotifications&&P.removeAllDeliveredNotifications()}catch(_){}}
 try{clearAllNotifs()}catch(_){}
@@ -2842,7 +2848,7 @@ function nyCelebrate(){if($('nyceleb'))return;const o=document.createElement('di
 /* countdown to 2027: a small glowing pill at the top, bigger in the last minute, giant numbers for the last ten seconds */
 function nyCountdown(){
   let pill=$('nycd');const left=NY_AT-nyNow();
-  if(left<=0||left>3*86400e3){if(pill){pill.remove();const b=$('nybig');if(b)b.remove();if(left<=0)nyBuzz(0)}if(left<=0&&left>-15000&&!window.__nyCeleb){window.__nyCeleb=1;try{nyCelebrate()}catch(_){}setTimeout(()=>{try{nyRibbon()}catch(_){}},3600)}return}
+  if(left<=0||left>3*86400e3){if(pill){pill.remove();const b=$('nybig');if(b)b.remove();if(left<=0)nyBuzz(0)}if(left<=0)setTimeout(()=>{try{nyRibbon()}catch(_){}},300);return}
   if(!pill){pill=document.createElement('div');pill.id='nycd';pill.setAttribute('role','timer');pill.setAttribute('aria-live','off');
     /* sits in the header row next to League / Settings, so it never covers the league name or buttons */
     const lgb=$('lgb');if(lgb&&lgb.parentNode)lgb.parentNode.insertBefore(pill,lgb);else document.body.appendChild(pill)}
@@ -3600,7 +3606,7 @@ body.typing #msgs{flex:1 1 auto;min-height:0}
 <style id="ny-css">
 body.nyon{overflow:hidden}
 #nyrib{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
-  background:radial-gradient(ellipse at 50% 30%,rgba(40,30,90,.92),rgba(6,8,28,.97) 70%);color:#fff;text-align:center;animation:nyin .5s ease-out;touch-action:none;overscroll-behavior:contain}
+  background:radial-gradient(ellipse at 50% 40%,rgba(40,30,90,.78),rgba(6,8,28,.86) 75%);color:#fff;text-align:center;animation:nyin .5s ease-out;touch-action:none;overscroll-behavior:contain}
 @keyframes nyin{from{opacity:0}}
 #nyfw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nyhead{position:relative;padding:0 24px}
@@ -3624,6 +3630,10 @@ body.nyon{overflow:hidden}
 .nytaps{display:flex;gap:10px}.nytaps b{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .2s,transform .2s}.nytaps b.on{background:#ffd23f;transform:scale(1.2)}
 #nyrib.cut .nyt{animation:nypop .5s cubic-bezier(.34,1.56,.64,1)}@keyframes nypop{from{transform:scale(.7)}}
 #nyrib.gone{transition:opacity .6s;opacity:0}
+body.nyon{touch-action:none}body.nyon #app,body.nyon .top{filter:blur(1.5px)}
+.nyjit{animation:nyjit .38s cubic-bezier(.36,.07,.19,.97)}
+@keyframes nyjit{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.nyband.nyjit>span{animation:nystrain .38s ease-in-out}
 @media (prefers-reduced-motion:reduce){#nyrib,.nyy,.nyband *{animation:none!important;transition:none!important}}
 #nyrib .nym{font-size:15px;opacity:.9;margin:14px auto 0;max-width:300px;line-height:1.4;font-style:italic}
 #nywrap{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
