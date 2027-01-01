@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=300,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=310,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1370,8 +1370,9 @@ function board(){
   if(V1()){boardV1();return}
   const{c,off,cw,st,sw}=phase();
   $('lname').textContent=c.name;document.title=c.name;$('codeb').textContent='Invite · '+CODE;
-  $('wk').textContent=st==='pre'?`Season starts in ${-off} day${off===-1?'':'s'}`:st==='over'?'Season finished':`Week ${cw+1} of ${c.weeks}`;
-  const left=st==='live'?diff(today(),key(add(wkFrom(cw),wkLen(cw)-1)))+1:0;$('cd').textContent=st==='live'?(left===1?'Last day of the week · ends 11:59 PM':`${left} days left · ends Sun 11:59 PM`):'';
+  $('wk').textContent=st==='pre'?`Season starts in ${-off} day${off===-1?'':'s'}`:st==='over'?'Season finished':`Season week ${cw+1} of ${c.weeks}`;
+  const wEnd=add(wkFrom(cw),wkLen(cw)-1),left=st==='live'?diff(today(),key(wEnd))+1:0,sunEnd=wEnd.getDay()===0,endDay=wEnd.toLocaleDateString([],{weekday:'short'});
+  $('cd').textContent=st==='live'?(sunEnd?(left===1?'Last day of the week · ends tonight 11:59 PM':`${left} days left this week · ends Sun 11:59 PM`):(left===1?'Last day of the season · ends tonight 11:59 PM':`${left} days left in the season · ends ${endDay} 11:59 PM`)):'';
   const o=weekOrder(sw),n=o.length,A=weekPts(ME.id,sw),rk=rankOf(ME.id,sw);
   /* compare with the leader, or with 2nd place when you are the leader */
   const rival=o.find(x=>x.id!==ME.id)&&(rk===1?o.find(x=>x.id!==ME.id):o[0]);
@@ -1996,11 +1997,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='3.0';
+const APP_VER='3.1';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=300;
+const WEB_VER=310;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2315,7 +2316,7 @@ function swipe(el,{h,down,ignore}){
     /* the release goes to the element you touched, even if a re-render has replaced it, so listen right on it */
     const tg=e.target;if(tg&&tg!==el&&!tg.__swEnd){tg.__swEnd=1;tg.addEventListener('touchend',end,{passive:true});tg.addEventListener('touchcancel',cancel,{passive:true});tg.addEventListener('touchmove',e=>{if(!el.contains(tg))move(e)},{passive:false})}},{passive:true});
   const move=e=>{if(!on)return;const t=e.touches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
-    if(!lock){if(Math.abs(ddx)<9&&Math.abs(ddy)<9)return;lock=Math.abs(ddx)>Math.abs(ddy)*1.2?1:2;if(lock===1){pane().style.transition='none';pane().style.willChange='transform'}}
+    if(!lock){if(Math.abs(ddx)<9&&Math.abs(ddy)<9)return;lock=Math.abs(ddx)>Math.abs(ddy)*1.2?1:2;if(lock===1){pane().style.transition='none';pane().style.willChange='transform';window.__swiping=1}}
     if(lock!==1)return;e.preventDefault();const now=performance.now();vx=(t.clientX-lx)/Math.max(1,now-lt);lx=t.clientX;lt=now;
     dx=ddx;const dir=dx<0?1:-1;if(!canGo(dir))dx=dx/3.2;if(motionOK())setX(dx)};
   el.addEventListener('touchmove',move,{passive:false});
@@ -2323,10 +2324,10 @@ function swipe(el,{h,down,ignore}){
     if(lock!==1){if(lock===0&&down&&e&&e.changedTouches){const t=e.changedTouches[0];if(t.clientY-sy>90)down()}return}
     const dir=dx<0?1:-1,far=Math.abs(dx)>innerWidth*.3||(Math.abs(vx)>.45&&Math.abs(dx)>40);
     if(!motionOK()){setX(0);if(far&&canGo(dir))h(dir);return}
-    if(far&&canGo(dir)){p.style.transition='transform .16s cubic-bezier(.4,0,1,1),opacity .16s';setX(-dir*innerWidth*.55);
-      setTimeout(()=>{p.style.transition='none';swipeDriven=true;h(dir);swipeDriven=false;setX(dir*innerWidth*.45);void p.offsetWidth;
-        p.style.transition='transform .34s cubic-bezier(.16,1,.3,1),opacity .3s';setX(0);setTimeout(()=>{p.style.transition='';p.style.willChange=''},360)},160)}
-    else{p.style.transition='transform .32s cubic-bezier(.34,1.56,.64,1),opacity .25s';setX(0);setTimeout(()=>{p.style.transition='';p.style.willChange=''},330)}};
+    if(far&&canGo(dir)){p.style.transition='transform .1s linear,opacity .1s';setX(-dir*innerWidth*.4);
+      setTimeout(()=>{p.style.transition='none';swipeDriven=true;h(dir);swipeDriven=false;setX(dir*innerWidth*.3);void p.offsetWidth;
+        p.style.transition='transform .24s cubic-bezier(.16,1,.3,1),opacity .2s';setX(0);setTimeout(()=>{p.style.transition='';p.style.willChange='';window.__swiping=0},260)},100)}
+    else{p.style.transition='transform .28s cubic-bezier(.34,1.56,.64,1),opacity .2s';setX(0);setTimeout(()=>{p.style.transition='';p.style.willChange='';window.__swiping=0},290)}};
   const cancel=()=>{dx=0;end()};el.addEventListener('touchend',end,{passive:true});el.addEventListener('touchcancel',cancel,{passive:true});
 }
 const noSwipe=e=>modalOpen()||!!e.target.closest('input,textarea,select,.slip,.cmp,.dots,.seg,.cseg,[data-noswipe],.chpop,.mmenu');
@@ -2783,7 +2784,12 @@ function nyRibbon(){
   const o=document.createElement('div');o.id='nyrib';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Happy New Year 2027. Tap the ribbon to cut it.');
   o.innerHTML=`<canvas id="nyfw" aria-hidden="true"></canvas><div class="nyhead"><div class="nyy">2027</div><div class="nyt">Happy New Year!</div><div class="nym">${NY_MOTIVATE[Math.floor(Math.random()*NY_MOTIVATE.length)]}</div><div class="nys" id="nys">Tap the ribbon 3 times to cut it</div></div>
     <button type="button" class="nyband" id="nyband" aria-label="Tap to cut the ribbon"><span class="nyl"><i></i></span><span class="nyr"><i></i></span>
-      <svg class="nybow" viewBox="0 0 120 90" aria-hidden="true"><path d="M60 45 C40 10 8 12 10 38 C12 60 40 56 60 45Z" fill="#c8102e"/><path d="M60 45 C80 10 112 12 110 38 C108 60 80 56 60 45Z" fill="#c8102e"/><path d="M60 45 C36 30 18 30 22 40 C30 46 44 46 60 45Z M60 45 C84 30 102 30 98 40 C90 46 76 46 60 45Z" fill="#8f0b20" opacity=".55"/><path d="M56 48 L44 88 L52 84 L58 90 L62 50Z M64 48 L76 88 L68 84 L62 90 L58 50Z" fill="#a50d26"/><rect x="50" y="36" width="20" height="18" rx="6" fill="#e0344b"/><rect x="50" y="36" width="20" height="6" rx="3" fill="#ff6f80" opacity=".6"/></svg>
+      <svg class="nybow" viewBox="0 0 160 120" aria-hidden="true"><defs><linearGradient id="nyg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a8a"/><stop offset=".45" stop-color="#e0213d"/><stop offset="1" stop-color="#8c0a1f"/></linearGradient><linearGradient id="nyg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#f5b829"/><stop offset="1" stop-color="#b9800f"/></linearGradient></defs>
+<path d="M74 66 L52 116 L64 110 L70 120 L80 70Z" fill="#a50d26"/><path d="M86 66 L108 116 L96 110 L90 120 L80 70Z" fill="#a50d26"/>
+<path d="M80 60 C58 18 14 14 12 44 C10 70 46 76 80 60Z" fill="url(#nyg1)" stroke="url(#nyg2)" stroke-width="2.5"/><path d="M80 60 C102 18 146 14 148 44 C150 70 114 76 80 60Z" fill="url(#nyg1)" stroke="url(#nyg2)" stroke-width="2.5"/>
+<path d="M78 58 C58 34 30 30 26 44 C36 52 56 56 78 58Z M82 58 C102 34 130 30 134 44 C124 52 104 56 82 58Z" fill="#7a0819" opacity=".45"/>
+<path d="M30 34 C42 26 56 30 66 42" stroke="#ffb3bd" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/><path d="M130 34 C118 26 104 30 94 42" stroke="#ffb3bd" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+<rect x="67" y="46" width="26" height="28" rx="9" fill="url(#nyg1)" stroke="url(#nyg2)" stroke-width="2.5"/><rect x="71" y="49" width="18" height="7" rx="3.5" fill="#ff9aa6" opacity=".55"/></svg>
     </button><div class="nytaps" id="nytaps" aria-hidden="true"><b></b><b></b><b></b></div>`;
   document.body.appendChild(o);document.body.classList.add('nyon');
   const cv=$('nyfw'),c=cv.getContext('2d'),P=[];let raf=0,alive=true;
@@ -3024,6 +3030,8 @@ function newFlake(w,h,any){const z=Math.random();return{x:Math.random()*w,y:any?
 addEventListener('resize',()=>{if(W.raf)winterResize()});
 document.addEventListener('visibilitychange',()=>{if(!W.snow)return;if(document.hidden){if(W.raf)cancelAnimationFrame(W.raf);W.raf=0}else if(document.body.classList.contains('winter')&&winterPref().fx)winterStart()});
 function winterTick(t){
+  /* pause snow and animals while a swipe is under your finger, so the page keeps up */
+  if(window.__swiping){W.last=t;W.raf=requestAnimationFrame(winterTick);return}
   const dt=Math.min(.05,(t-W.last)/1000);W.last=t;const w=innerWidth,h=innerHeight,c=W.ctx;
   if(Math.random()<dt*.08)W.gust=(Math.random()-.4)*60;W.gust*=Math.pow(.6,dt);W.wind+=(W.gust+8-W.wind)*dt*.8;
   c.clearRect(0,0,w,h);
@@ -3153,7 +3161,7 @@ function spawnCritter(force){
   const ready=k=>{const im=critBake(k);return Object.values(im).every(i=>i.complete&&i.naturalWidth)};
   /* birds are rarer: never two on screen, and the arrival right after a bird is always a ground animal */
   const birdOut=W.crit.some(c=>CRITTERS[c.kind].gait==='fly'&&!c.leaving),noBird=birdOut||W.lastFly;
-  const ground=['snowman','penguin','bear','reindeer','seal','walrus','puffin','moose','husky','ermine','goat','leopard'].filter(ready),fly=['bird','owl','chickadee'].filter(ready);
+  const ground=['snowman','penguin','bear','reindeer','seal','walrus','puffin','moose','husky','ermine','leopard'].filter(ready),fly=['bird','owl','chickadee'].filter(ready);
   const pickFly=!noBird&&fly.length&&Math.random()<.14,pool=pickFly?fly:ground;
   const kind=CRITTERS[force]&&force!=='bunny'&&force!=='fox'?force:pool[Math.floor(Math.random()*pool.length)];if(!kind)return null;
   W.lastFly=CRITTERS[kind].gait==='fly';
@@ -3613,12 +3621,14 @@ body.nyon{overflow:hidden}
 .nyy{font-size:clamp(64px,22vw,120px);font-weight:900;letter-spacing:-.03em;line-height:1;background:linear-gradient(180deg,#fff6c9,#ffc93c 55%,#e89a1c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,190,60,.45));animation:nyglow 2.4s ease-in-out infinite alternate}
 @keyframes nyglow{to{filter:drop-shadow(0 4px 30px rgba(255,210,90,.8))}}
 .nyt{font-size:26px;font-weight:800;margin-top:6px}.nys{font-size:16px;opacity:.85;margin-top:10px;min-height:22px}
-.nyband{position:relative;width:100%;height:86px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nyband{position:relative;width:100%;height:120px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nyband:focus-visible{outline:3px solid #ffd23f;outline-offset:6px}
-.nyband>span{position:absolute;top:50%;height:34px;margin-top:-17px;width:51%;background:linear-gradient(180deg,#ff5468,#c8102e 55%,#8f0b20);box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .25s}
-.nyband>span i{position:absolute;inset:6px 0;border-top:2px dashed rgba(255,215,120,.7);border-bottom:2px dashed rgba(255,215,120,.7)}
+.nyband>span{position:absolute;top:50%;height:40px;margin-top:-20px;width:51%;background:linear-gradient(180deg,#ff7a8a 0%,#e0213d 30%,#c8102e 60%,#8c0a1f 100%);box-shadow:0 10px 22px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .25s;overflow:hidden}
+.nyband>span::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:nyshine 3.2s ease-in-out infinite}
+@keyframes nyshine{0%,55%{left:-45%}100%{left:110%}}
+.nyband>span i{position:absolute;inset:0;border-top:4px solid #f5b829;border-bottom:4px solid #b9800f;box-shadow:inset 0 3px 0 rgba(255,235,160,.5)}
 .nyl{left:0}.nyr{right:0}
-.nybow{position:absolute;left:50%;top:50%;width:120px;height:90px;margin:-45px 0 0 -60px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform .5s,opacity .5s}
+.nybow{position:absolute;left:50%;top:50%;width:160px;height:120px;margin:-54px 0 0 -80px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform .5s,opacity .5s}
 .nyband.strain>span{animation:nystrain .35s ease-in-out}.nyband.strain .nybow{animation:nybow .35s ease-in-out}
 @keyframes nystrain{30%{transform:scaleY(.82) translateY(2px)}60%{transform:scaleY(1.06)}}
 @keyframes nybow{30%{transform:scale(1.12) rotate(-6deg)}60%{transform:scale(.96) rotate(4deg)}}
