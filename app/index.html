@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=310,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=320,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1241,11 +1241,15 @@ function suggestionsV1(){
 const monthStart=()=>{const d=new Date();return key(new Date(d.getFullYear(),d.getMonth(),1))};
 let MO=null;/* 'YYYY-MM' while looking at a past season */
 const cfg=()=>{const n=new Date(),d=MO?new Date(+MO.slice(0,4),+MO.slice(5,7)-1,1):n,c={name:'Habit League',...((T&&T.config)||{})};
-  c.start=key(new Date(d.getFullYear(),d.getMonth(),1));c.days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();c.wk0=key(wkStart(c.start));c.weeks=Math.ceil((diff(c.wk0,c.start)+c.days)/7);
+  const s0=new Date(d.getFullYear(),d.getMonth(),1);c.start=key(s0);c.days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  /* from January 2027: if the month doesn't start on a Monday, the days before the first Monday are an off period.
+     Points earned then are saved and counted in week 1, which starts fresh on that Monday. Seasons before 2027 keep their old weeks. */
+  c.lead=c.start>='2027-01-01'?(7-((s0.getDay()+6)%7))%7:0;
+  if(c.lead){c.wk0=key(add(s0,c.lead));c.weeks=Math.ceil((c.days-c.lead)/7)}else{c.wk0=key(wkStart(c.start));c.weeks=Math.ceil((diff(c.wk0,c.start)+c.days)/7)}
   c.month=d.toLocaleDateString(undefined,{month:'long',year:'numeric'});return c};
 const withMonth=(mk,fn)=>{const k=MO;MO=mk;try{return fn()}finally{MO=k}};
 /* first day of week w of the season, and how many of its days fall inside the month */
-const wkFrom=w=>{const c=cfg(),s=add(parse(c.wk0),w*7);return key(s)<c.start?parse(c.start):s};
+const wkFrom=w=>{const c=cfg();if(w===0)return parse(c.start);const s=add(parse(c.wk0),w*7);return key(s)<c.start?parse(c.start):s};
 const wkLen=w=>{const c=cfg(),a=key(wkFrom(w)),e=key(add(parse(c.wk0),w*7+6)),last=key(add(parse(c.start),c.days-1));return w<0||w>=c.weeks?0:diff(a,e<last?e:last)+1};
 const H=()=>(T&&T.habits)||{};
 const P=()=>(T&&T.players)||{};
@@ -1315,7 +1319,7 @@ function hStreakTxt(h){const hb=H()[h],s=schedOf(hb),n=hStreak(ME.id,h),done=!!d
   if(isWk(s)){const c=wkCount(ME.id,h,today()),N=wkN(s);return `${c}/${N} this week`+(n?` · ${n}-week streak`:'')}
   return (s!=='daily'?schedLabel(s)+' · ':'')+(n?`${n}-day streak${done?'':' · log today to keep it'}`:'No streak yet')}
 function streak(id){return memo('st'+id+today(),()=>{let d=new Date();if(!anyOn(id,key(d)))d=add(d,-1);let n=0,g=0;while(g<500){const k=key(d);if(anyOn(id,k))n++;else if(dueCount(k)===0){}else if(!restDay(id,k))break;d=add(d,-1);g++}return n})}
-function phase(){const c=cfg(),off=diff(c.start,today()),cw=off<0?-1:Math.floor(diff(c.wk0,today())/7);return{c,off,cw,st:off<0?'pre':cw>=c.weeks?'over':'live',sw:Math.max(0,Math.min(c.weeks-1,cw))}}
+function phase(){const c=cfg(),off=diff(c.start,today()),cw=off<0?-1:Math.max(0,Math.floor(diff(c.wk0,today())/7));return{c,off,cw,offp:off>=0&&c.lead>0&&today()<c.wk0,st:off<0?'pre':cw>=c.weeks?'over':'live',sw:Math.max(0,Math.min(c.weeks-1,cw))}}
 /* free-for-all: everyone is ranked against everyone each week */
 /* when a player reached their current weekly score = time of their latest check-in that week (older check-ins without a time count as noon that day) */
 function reachedAt(id,w){return memo('ra'+MO+id+'|'+w,()=>{const s=parse(cfg().start),lg=(T&&T.log&&T.log[id])||{};let t=0;
@@ -1368,23 +1372,24 @@ function render(){
 
 function board(){
   if(V1()){boardV1();return}
-  const{c,off,cw,st,sw}=phase();
+  const{c,off,cw,st,sw,offp}=phase();
   $('lname').textContent=c.name;document.title=c.name;$('codeb').textContent='Invite · '+CODE;
-  $('wk').textContent=st==='pre'?`Season starts in ${-off} day${off===-1?'':'s'}`:st==='over'?'Season finished':`Season week ${cw+1} of ${c.weeks}`;
+  $('wk').textContent=st==='pre'?`Season starts in ${-off} day${off===-1?'':'s'}`:st==='over'?'Season finished':offp?`Off period · Season week 1 starts ${parse(c.wk0).toLocaleDateString([],{weekday:'long'})}`:`Season week ${cw+1} of ${c.weeks}`;
   const wEnd=add(wkFrom(cw),wkLen(cw)-1),left=st==='live'?diff(today(),key(wEnd))+1:0,sunEnd=wEnd.getDay()===0,endDay=wEnd.toLocaleDateString([],{weekday:'short'});
-  $('cd').textContent=st==='live'?(sunEnd?(left===1?'Last day of the week · ends tonight 11:59 PM':`${left} days left this week · ends Sun 11:59 PM`):(left===1?'Last day of the season · ends tonight 11:59 PM':`${left} days left in the season · ends ${endDay} 11:59 PM`)):'';
+  $('cd').textContent=offp?'Your points are saved for next week':st==='live'?(sunEnd?(left===1?'Last day of the week · ends tonight 11:59 PM':`${left} days left this week · ends Sun 11:59 PM`):(left===1?'Last day of the season · ends tonight 11:59 PM':`${left} days left in the season · ends ${endDay} 11:59 PM`)):'';
   const o=weekOrder(sw),n=o.length,A=weekPts(ME.id,sw),rk=rankOf(ME.id,sw);
   /* compare with the leader, or with 2nd place when you are the leader */
   const rival=o.find(x=>x.id!==ME.id)&&(rk===1?o.find(x=>x.id!==ME.id):o[0]);
   const B=rival?rival.p:0,rr=rival?rankOf(rival.id,sw):0;
-  $('nM').textContent='You';$('nM').style.color=`color-mix(in srgb,${pc(ME.id)} 60%,#fff)`;$('barM').style.background=pc(ME.id);if(rival){$('nO').style.color=`color-mix(in srgb,${pc(rival.id)} 60%,#fff)`;$('barO').style.background=pc(rival.id)}$('sM').textContent=A;$('rM').textContent=`You're ${ord(rk)}`;
+  $('nM').textContent='You';$('nM').style.color=`color-mix(in srgb,${pc(ME.id)} 60%,#fff)`;$('barM').style.background=pc(ME.id);if(rival){$('nO').style.color=`color-mix(in srgb,${pc(rival.id)} 60%,#fff)`;$('barO').style.background=pc(rival.id)}$('sM').textContent=A;$('rM').textContent=offp?'Saved for next week':`You're ${ord(rk)}`;
   $('nO').textContent=rival?name(rival.id):'Waiting for players';$('sO').textContent=rival?B:'–';
-  $('rO').textContent=rival?(rk===1?`${ord(rr)} place, chasing you`:'1st place'):'';
+  $('rO').textContent=!rival?'':offp?'Saved for next week':(rk===1?`${ord(rr)} place, chasing you`:'1st place');
   const tot=A+B;$('barM').style.width=tot?A/tot*100+'%':'0';$('barO').style.width=tot&&rival?B/tot*100+'%':'0';
   let l;
   if(st==='over'){const top=seasonOrder()[0];l=top?`${top.id===ME.id?'You are':name(top.id)+' is'} the season champion with ${top.s} points.`:'Season finished.'}
   else if(n<2)l='Share your invite code so others can join and compete.';
   else if(st==='pre')l=`Season starts ${fmt(parse(c.start))}. Everyone competes against everyone.`;
+  else if(offp)l=A?`Off period: nothing counts yet. Your ${A} point${A===1?' is':'s are'} saved and will count in week 1, starting ${parse(c.wk0).toLocaleDateString([],{weekday:'long'})}.`:`Off period: nothing counts yet. Anything you check off now is saved for week 1, starting ${parse(c.wk0).toLocaleDateString([],{weekday:'long'})}.`;
   else if(!tot)l='Nobody has scored yet this week. First check-in takes 1st place.';
   else if(rk===1)l=A===B?`Tied for 1st with ${name(rival.id)} at ${A}`:`You're first, ${A-B} point${A-B===1?'':'s'} ahead of ${name(rival.id)}`;
   else l=`You're ${ord(rk)}, ${B-A} point${B-A===1?'':'s'} behind ${name(rival.id)} in first. Time to check in.`;
@@ -1450,7 +1455,7 @@ function season(){
     let res,cls;
     if(fin){res=T1>0?ord(r):'No scores';cls=r===1&&A>0?'W':''}else if(lv){res=ord(r)+' now';cls='live'}else{res='Upcoming';cls='next'}
     const lead=top&&T1>0&&top.id!==ME.id?'Top: '+esc(name(top.id))+' '+T1:'Top score '+T1;
-    return `<div class="wkr"><div class="wl">Week ${w+1}<span>${fmt(ws)} – ${fmt(add(ws,wkLen(w)-1))}</span></div><div class="tw"><div><i style="width:${A/max*70}%;background:var(--me)"></i>You ${A}</div><div><i style="width:${T1/max*70}%;background:${top&&T1>0?pc(top.id):'var(--op)'}"></i>${lead}</div></div><div class="res ${cls}">${res}</div></div>`}).join('');
+    return `<div class="wkr"><div class="wl">Week ${w+1}<span>${w===0&&c.lead?`${fmt(parse(c.wk0))} – ${fmt(add(ws,wkLen(w)-1))} · plus saved points from ${fmt(ws)}–${fmt(add(ws,c.lead-1))}`:`${fmt(ws)} – ${fmt(add(ws,wkLen(w)-1))}`}</span></div><div class="tw"><div><i style="width:${A/max*70}%;background:var(--me)"></i>You ${A}</div><div><i style="width:${T1/max*70}%;background:${top&&T1>0?pc(top.id):'var(--op)'}"></i>${lead}</div></div><div class="res ${cls}">${res}</div></div>`}).join('');
   const ps=pastSeasons();$('pastbox').hidden=!ps.length;
   $('pastl').innerHTML=ps.map(x=>{const me=x.order.findIndex(o=>o.id===ME.id)+1,mine=x.order.find(o=>o.id===ME.id);
     return `<div class="pss"><div class="psm"><b>${esc(x.month)}</b><small>${me?`You finished ${ord(me)} with ${mine.s} pts`:'You didn\'t play this season'}</small></div><div class="psc"><span class="tro" aria-hidden="true">🏆</span><span><b style="color:${pc(x.champ.id)}">${esc(nameV(x.champ.id))}</b><small>Champion · ${x.champ.s} pts</small></span></div><ol class="pst3">${x.order.slice(0,3).map((o,i)=>`<li><i class="pd" style="background:${pc(o.id)}"></i>${ord(i+1)} ${esc(nameV(o.id))} · ${o.s}</li>`).join('')}</ol></div>`}).join('');
@@ -1504,8 +1509,8 @@ function badgeStats(id){return memo('bg'+id,()=>{
   Object.values(lg).forEach(m=>Object.values(m||{}).forEach(v=>{if(v!==true&&new Date(+v).getHours()<9)early++}));
   const months=[...pastMonths(),null];let won=0,perfect=0;const hs=Object.keys(H());
   months.forEach(mk=>withMonth(mk,()=>{won+=weeksWon(id);const{c}=phase(),s0=parse(c.start);
-    for(let w=0;w<c.weeks;w++){if(wkLen(w)<7)continue;const end=key(add(wkFrom(w),6));if(end>=today())continue;
-      const hl=hs.map(h=>H()[h]).filter(Boolean),wd=[...Array(7)].map((_,i)=>key(add(wkFrom(w),i)));
+    for(let w=0;w<c.weeks;w++){if(wkLen(w)<7)continue;const w0=add(wkFrom(w),wkLen(w)-7),end=key(add(w0,6));if(end>=today())continue;
+      const hl=hs.map(h=>H()[h]).filter(Boolean),wd=[...Array(7)].map((_,i)=>key(add(w0,i)));
       let ok=hl.length>0&&hl.every(hb=>{const sc=schedOf(hb),hid=Object.keys(H()).find(k=>H()[k]===hb);
         if(isWk(sc))return wd.filter(k=>dayMap(id,k)[hid]).length>=wkN(sc);return wd.every(k=>!dueOn(hb,k)||dayMap(id,k)[hid])});if(ok)perfect++}}));
   return{best:Math.max(streak(id),bestStreak(id,null)),perfect,won,early,cheers:cheersGiven(id),troph:trophies(id).length};
@@ -1679,7 +1684,7 @@ $('codeb').addEventListener('click',async()=>{
 const WR={i:0,t:0,raf:0,held:0,paused:false,slides:[]};
 const DUR=5200;
 function wrapData(){
-  const c=cfg(),s=parse(c.start),n=diff(c.start,today())+1,lg=(T.log&&T.log[ME.id])||{};
+  const c=cfg(),s=parse(c.start),n=Math.min(c.days,diff(c.start,today())+1),lg=(T.log&&T.log[ME.id])||{};
   let checks=0,days=0,run=0,longest=0,best={d:null,p:0};const hc={},tm=[0,0,0,0];
   for(let i=0;i<n;i++){const d=key(add(s,i)),m=lg[d]||{},ks=Object.keys(m).filter(h=>H()[h]);
     if(ks.length){days++;run++;longest=Math.max(longest,run)}else run=0;
@@ -1695,21 +1700,21 @@ function wrapData(){
 }
 const PERS=[['Early Bird','before noon','#f2994a'],['Afternoon Grinder','between noon and 5 PM','#13a37a'],['Evening Closer','between 5 and 10 PM','#e0457b'],['Night Owl','after 10 PM','#5b3fd6']];
 function buildSlides(){
-  const D=wrapData(),c=D.c,mon=new Date().toLocaleDateString(undefined,{month:'long'});
+  const D=wrapData(),c=D.c,mon=parse(c.start).toLocaleDateString(undefined,{month:'long'}),monY=c.month;
   const blob=(c1,x,y,sz)=>`<span class="blob" style="background:${c1};left:${x}%;top:${y}%;width:${sz}px;height:${sz}px"></span>`;
   const S=[];
-  S.push({bg:'#12142b',h:`${blob('#ff4d3d',-20,-10,320)}${blob('#2f6bff',50,60,380)}<div class="k an">${esc(c.name)}</div><div class="mid2 an" style="font-size:clamp(48px,14vw,76px)">Your ${esc(mon)} Wrapped</div><p class="an">${D.n} day${D.n===1?'':'s'} into the season. Let's see what you did.</p>`});
+  S.push({bg:'#12142b',h:`${blob('#ff4d3d',-20,-10,320)}${blob('#2f6bff',50,60,380)}<div class="k an">${esc(c.name)} · ${esc(monY)}</div><div class="mid2 an" style="font-size:clamp(48px,14vw,76px)">Your ${esc(mon)} Wrapped</div><p class="an">${D.checks||D.pts?`All ${c.days} days of ${esc(monY)}. Let's see what you did.`:`Nothing was logged in ${esc(monY)}. Your next Wrapped covers this month.`}</p>`});
   S.push({bg:'#ff4d3d',h:`${blob('#ffd23f',55,-10,300)}<div class="k an">You checked in</div><div class="big an">${D.checks}</div><p class="an">${D.checks===1?'time':'times'}, on ${D.days} of ${D.n} days. ${D.days>=D.n*.8?'Basically every day.':D.days>=D.n/2?'More days than not.':'Room to grow next week.'}</p>`});
-  S.push({bg:'#2f6bff',h:`${blob('#8fd3ff',-30,55,360)}<div class="k an">Your #1 habit</div><div class="mid2 an">${D.top?esc(H()[D.top[0]].name):'Still warming up'}</div><p class="an">${D.top?`Logged ${D.top[1]} time${D.top[1]===1?'':'s'} this month. That's ${D.top[1]*(+H()[D.top[0]].pts||0)} points from one habit.`:'Check in on a habit to claim a favorite.'}</p>`});
-  S.push({bg:'#13a37a',h:`${blob('#c6ff3d',45,-15,320)}<div class="k an">Longest streak</div><div class="big an">${D.longest} day${D.longest===1?'':'s'}</div><p class="an">${D.hsBest&&D.hsBest.n?`Right now, ${esc(D.hsBest.h.name)} is on a ${D.hsBest.n}-day run.`:'Every streak starts with day one.'}</p>`});
+  S.push({bg:'#2f6bff',h:`${blob('#8fd3ff',-30,55,360)}<div class="k an">Your #1 habit</div><div class="mid2 an">${D.top?esc(H()[D.top[0]].name):'Still warming up'}</div><p class="an">${D.top?`Logged ${D.top[1]} time${D.top[1]===1?'':'s'} in ${esc(mon)}. That's ${D.top[1]*(+H()[D.top[0]].pts||0)} points from one habit in ${esc(mon)}.`:'Check in on a habit to claim a favorite.'}</p>`});
+  S.push({bg:'#13a37a',h:`${blob('#c6ff3d',45,-15,320)}<div class="k an">Longest streak</div><div class="big an">${D.longest} day${D.longest===1?'':'s'}</div><p class="an">${D.longest?`Your longest run of check-in days in ${esc(mon)}.`:'Every streak starts with day one.'}</p>`});
   if(D.ti>=0){const p=PERS[D.ti];S.push({bg:p[2],h:`${blob('#ffffff',50,55,340)}<div class="k an">Your check-in personality</div><div class="mid2 an">${p[0]}</div><p class="an">Most of your check-ins happened ${p[1]}.</p>`})}
   S.push({bg:'#9b51e0',h:`${blob('#ff8ad8',-25,-5,300)}<div class="k an">Your best day</div><div class="mid2 an">${D.best.d?esc(parse(D.best.d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})):'Coming soon'}</div><p class="an">${D.best.d?`${D.best.p} points in a single day.`:'Your best day is still ahead.'}</p>`});
-  S.push({bg:'#12142b',h:`${blob('#ff4d3d',55,-10,340)}<div class="k an">Against everyone</div><div class="big an">${D.rk?ord(D.rk):'–'}</div><p class="an">${D.np>1?`Out of ${D.np} players this season. ${D.rk===1?'Everyone is chasing you.':`You're ahead of ${D.np-D.rk}, and ${esc(name(D.leader.id))} leads with ${D.leader.s}.`}`:'Invite friends to see where you rank.'}${D.won?` You've won ${D.won} week${D.won===1?'':'s'}.`:''}</p>`});
+  S.push({bg:'#12142b',h:`${blob('#ff4d3d',55,-10,340)}<div class="k an">Against everyone</div><div class="big an">${D.rk?ord(D.rk):'–'}</div><p class="an">${D.np>1?`Out of ${D.np} players in the ${esc(mon)} season. ${D.rk===1?'Everyone is chasing you.':`You're ahead of ${D.np-D.rk}, and ${esc(name(D.leader.id))} leads with ${D.leader.s}.`}`:'Invite friends to see where you rank.'}${D.won?` You've won ${D.won} week${D.won===1?'':'s'}.`:''}</p>`});
   {const bs=badgesOf(ME.id).filter(b=>b.got);S.push({bg:'#0f766e',h:`${blob('#5eead4',50,-10,320)}<div class="k an">Badges earned</div><div class="big an">${bs.length}</div><p class="an">${bs.length?bs.map(b=>b.ic+' '+esc(b.name)).join('<br>'):'Your first badge is close. Try a 7-day streak.'}</p>`})}
-  S.push({bg:'linear-gradient(160deg,#ff4d3d,#9b51e0 55%,#2f6bff)',last:true,h:`<div class="k an">${esc(mon)} so far</div><div class="mid2 an">You</div>
+  S.push({bg:'linear-gradient(160deg,#ff4d3d,#9b51e0 55%,#2f6bff)',last:true,h:`<div class="k an">Your ${esc(monY)}</div><div class="mid2 an">You</div>
     <div class="card an"><div><b>${D.pts}</b>season points</div><div><b>${D.rk?ord(D.rk):'–'}</b>season rank</div><div><b>${D.checks}</b>check-ins</div><div><b>${D.longest}d</b>longest streak</div><div><b>${D.top?esc(H()[D.top[0]].name):'–'}</b>top habit</div><div><b>${D.bestFin?ord(D.bestFin):'–'}</b>best week finish</div></div>
     <div class="acts an"><button type="button" id="wcopy">Copy summary</button><button type="button" id="wre">Replay</button></div>`,
-    txt:`My ${mon} Habit League Wrapped: ${D.pts} points, ${D.rk?ord(D.rk)+' of '+D.np:'unranked'}, ${D.checks} check-ins, ${D.longest}-day longest streak${D.top?', top habit: '+H()[D.top[0]].name:''}.`});
+    txt:`My ${monY} Habit League Wrapped: ${D.pts} points, ${D.rk?ord(D.rk)+' of '+D.np:'unranked'}, ${D.checks} check-ins, ${D.longest}-day longest streak${D.top?', top habit: '+H()[D.top[0]].name:''}.`});
   return S;
 }
 function wShow(i){
@@ -1728,8 +1733,10 @@ function wTick(ts){
   const b=$('wbars').children[WR.i];if(b)b.firstChild.style.width=(sl.last?100:Math.min(100,WR.t/DUR*100))+'%';
   WR.raf=requestAnimationFrame(wTick);
 }
+/* Wrapped always recaps the last full month (on Jan 1 that's December 2026; in February, all of January) */
+const wrMonthKey=()=>{const n=new Date();return key(new Date(n.getFullYear(),n.getMonth()-1,1)).slice(0,7)};
 function openWrapped(){
-  WR.slides=buildSlides();
+  WR.slides=withMonth(wrMonthKey(),buildSlides);
   $('wbars').innerHTML=WR.slides.map(()=>'<i><b></b></i>').join('');
   $('wr').hidden=false;document.body.style.overflow='hidden';WR.last=null;wShow(0);
   cancelAnimationFrame(WR.raf);WR.raf=requestAnimationFrame(wTick);$('wx').focus();
@@ -1985,7 +1992,7 @@ function renderLeague(){
     renderLeagueList();dlToggle();adminTools();return}
   $('lginfo').innerHTML=`<div class="lgcode"><div><small>Invite code</small><b>${esc(CODE)}</b></div><button type="button" id="lgcopy" class="pvon" style="margin:0;width:auto">Copy invite link</button></div>
     <div class="pst">
-      <div><b>${esc(c.month.split(' ')[0])}</b>season${st==='live'?` · week ${cw+1} of ${c.weeks}`:''}</div>
+      <div><b>${esc(c.month.split(' ')[0])}</b>season${st==='live'?(phase().offp?' · off period':` · week ${cw+1} of ${c.weeks}`):''}</div>
       <div><b>${n}</b>player${n===1?'':'s'}</div>
       <div><b>${ad.length}</b>admin${ad.length===1?'':'s'}${ad.length?' · '+esc(adminNames()):''}</div>
       <div><b>${me.joined>1e12?esc(fmt(new Date(me.joined))):'–'}</b>you joined</div>
@@ -1997,11 +2004,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='3.1';
+const APP_VER='3.2';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=310;
+const WEB_VER=320;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2733,11 +2740,11 @@ function nyWrap(){const me=ME&&ME.id;if(!me||!T)return null;const y0=new Date(20
   for(let i=0;i<nDays;i++){const dk=key(add(y0,i)),ks=Object.keys(lg[dk]||{}).filter(h=>hab[h]);if(ks.length){days++;run++;best=Math.max(best,run)}else run=0;checks+=ks.length;
     ks.forEach(h=>{hc[h]=(hc[h]||0)+1;mp[i<0?0:add(y0,i).getMonth()]+=(+hab[h].pts||0)})}
   const top=Object.entries(hc).sort((a,b)=>b[1]-a[1])[0],bm=mp.indexOf(Math.max(...mp));
-  const yr=ids.map(id=>({id,p:yearPts(id)})).sort((a,b)=>b.p-a.p),myY=yr.findIndex(x=>x.id===me)+1,so=seasonOrder(),myS=so.findIndex(x=>x.id===me)+1;
+  const yr=ids.map(id=>({id,p:yearPts(id)})).sort((a,b)=>b.p-a.p),myY=yr.findIndex(x=>x.id===me)+1,so=withMonth('2026-12',seasonOrder),myS=so.findIndex(x=>x.id===me)+1,decPts=withMonth('2026-12',()=>seasonPts(me));
   let cheers=0;try{for(let i=0;i<nDays;i++)cheers+=cheersOn(key(add(y0,i)),me).length}catch(_){}
   let msgs=0;try{msgs=pubMsgs().filter(m=>m.by===me&&new Date(m.at||0).getFullYear()===2026).length}catch(_){}
   return{nm:name(me),league:(T.config&&cfg().name)||'your league',pts:yr.find(x=>x.id===me)?.p||0,checks,days,best,top:top?{name:hab[top[0]].name,n:top[1]}:null,
-    month:Math.max(...mp)>0?{name:new Date(2026,bm,1).toLocaleString([],{month:'long'}),p:mp[bm]}:null,yRank:myY,n:ids.length,sRank:myS,sPts:seasonPts(me),cheers,msgs,leader:yr[0]&&yr[0].id!==me?name(yr[0].id):null}}
+    month:Math.max(...mp)>0?{name:new Date(2026,bm,1).toLocaleString([],{month:'long'}),p:mp[bm]}:null,yRank:myY,n:ids.length,sRank:myS,sPts:decPts,cheers,msgs,leader:yr[0]&&yr[0].id!==me?name(yr[0].id):null}}
 const nyOrd=n=>ord(n);
 function nyWrapShow(){const w=nyWrap();if(!w||$('nywrap'))return;
   const slides=[
@@ -2745,7 +2752,7 @@ function nyWrapShow(){const w=nyWrap();if(!w||$('nywrap'))return;
     {k:'You checked off',big:w.checks.toLocaleString(),sub:`habits across ${w.days} active day${w.days===1?'':'s'}`},
     {k:'You earned',big:w.pts.toLocaleString()+' pts',sub:w.month?`Your best month was ${w.month.name} with ${w.month.p} points`:'Every point counts. 2027 is yours.'},
     {k:'Longest streak',big:w.best+(w.best===1?' day':' days'),sub:w.top?`Your go-to habit: ${esc(w.top.name)} (${w.top.n}×)`:'Start a streak on day one of 2027.'},
-    {k:'You finished 2026',big:w.yRank?nyOrd(w.yRank):'—',sub:`of ${w.n} in ${esc(w.league)}${w.sRank?` · this season you’re ${nyOrd(w.sRank)} with ${w.sPts} pts`:''}${w.leader&&w.yRank>1?` · ${esc(w.leader)} took the year`:''}`},
+    {k:'You finished 2026',big:w.yRank?nyOrd(w.yRank):'—',sub:`of ${w.n} in ${esc(w.league)}${w.sRank&&w.sPts?` · December season: ${nyOrd(w.sRank)} with ${w.sPts} pts`:''}${w.leader&&w.yRank>1?` · ${esc(w.leader)} took the year`:''}`},
     {k:'Your crew',big:`${w.cheers} 👏`,sub:`cheers received${w.msgs?` · ${w.msgs} chat messages sent`:''}`},
     {k:'Now, 2027',big:'Let’s go',sub:NY_MOTIVATE[Math.floor(Math.random()*NY_MOTIVATE.length)],last:true}];
   const o=document.createElement('div');o.id='nywrap';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Your 2026 Wrapped');
@@ -2760,7 +2767,7 @@ function nyWrapShow(){const w=nyWrap();if(!w||$('nywrap'))return;
   show();next.focus({preventScroll:true})}
 window.__nyWrap={nyWrap,nyWrapShow};
 /* ================= NEW YEAR 2027: midnight notifications + a ribbon to cut on the first visit ================= */
-const NY_AT=new Date(2027,0,1,0,0,0).getTime(),NY_END=new Date(2028,0,1).getTime();
+const NY_AT=new Date(2027,0,1,0,0,0).getTime(),NY_END=new Date(2027,1,1).getTime();
 const nyNow=()=>Date.now()+(window.__nyShift||0);
 async function nySchedule(){
   if(!NATIVE||!NP.LocalNotifications||nyNow()>=NY_AT)return;
@@ -2810,7 +2817,8 @@ function nyRibbon(){
     const r=band.getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),r.top+(Math.random()-.5)*200,70),i*120);
     try{wpuff(r.left+r.width/2,r.top+r.height/2,20)}catch(_){}
     setTimeout(()=>{alive=false;o.classList.add('gone');document.body.classList.remove('nyon');setTimeout(()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);o.remove()},650);
-      try{nyWrapShow()}catch(_){toast('🎆 Happy New Year! Go get those first check-ins of 2027.')}},1500)});
+      /* the recap needs the league data; if it isn't loaded yet, wait a moment for it */
+      let tries=0;const showWrap=()=>{if(nyWrap()){try{nyWrapShow()}catch(_){}}else if(++tries<20)setTimeout(showWrap,500);else toast('🎆 Happy New Year! Go get those first check-ins of 2027.')};showWrap()},1500)});
   /* everything else in the app waits until the ribbon is cut: trying to scroll or tap makes the page jitter */
   o.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();band.focus()}});
   let jt=0;const jitter=()=>{if(taps>=3||performance.now()-jt<380)return;jt=performance.now();buzz(10);
@@ -2866,7 +2874,7 @@ function nyCountdown(){
     if(big.dataset.s!==String(s)){big.dataset.s=s;big.innerHTML=`<span>${s}</span>`;nyBuzz(s)}}
   else if(big)big.remove()}
 setInterval(()=>{try{nyCountdown()}catch(_){}},250);
-window.__ny={nyRibbon,nySchedule,NY_AT,nyCountdown};window.__checkUpd=m=>checkUpdates(m);window.__ver=WEB_VER;
+window.__ny={nyRibbon,nySchedule,NY_AT,nyCountdown};window.__hl={cfg:()=>cfg(),phase:()=>phase(),withMonth:(m,f)=>withMonth(m,f),weekPts:(i,w)=>weekPts(i,w),wkFrom:w=>key(wkFrom(w)),wkLen:w=>wkLen(w),me:()=>ME&&ME.id,nyWrap:()=>nyWrap(),memoClear:()=>memoClear()};window.__checkUpd=m=>checkUpdates(m);window.__ver=WEB_VER;
 /* ================= WINTER THEME: lights, snowfall, critters (Settings → Winter theme) ================= */
 const winterPref=()=>({theme:true,fx:true,...(ls.get('hl-winter')||{})});
 const W={snow:null,ctx:null,flakes:[],raf:0,last:0,wind:0,gust:0,crit:[],spawnT:0,taps:0};
