@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=320,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=321,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1675,7 +1675,7 @@ $('create1v1').addEventListener('click',()=>openSetup('1v1'));
 $('joinb').addEventListener('click',()=>enter($('jc').value,false));
 $('jc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();enter($('jc').value,false)}});
 $('codeb').addEventListener('click',async()=>{
-  const url=location.href.split('#')[0]+'#'+CODE;
+  const url=(NATIVE?'https://sikeitsike.github.io/habit/':location.href.split('#')[0])+'#'+CODE;
   try{await navigator.clipboard.writeText(url);$('codeb').textContent='Link copied'}catch(e){$('codeb').textContent='Code: '+CODE}
   setTimeout(()=>{$('codeb').textContent='Invite · '+CODE},2000);
 });
@@ -2008,7 +2008,7 @@ const APP_VER='3.2';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=320;
+const WEB_VER=321;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2108,7 +2108,7 @@ $('stbuzz').addEventListener('change',e=>{ls.set('hl-buzz',e.target.checked);if(
 $('signout').addEventListener('click',async()=>{$('lgm').hidden=true;$('stm').hidden=true;try{const u=authUser||(window.firebase&&firebase.auth().currentUser),k=ls.get('hl-pushkey');if(u&&k&&fb)await fb.ref(`pushtok/${u.uid}/${k}`).remove();pushOn=false;pushStarted=false}catch(_){}try{if(HLW&&typeof HLW.setAuth==='function'){wAuthSig='none';HLW.setAuth({data:''})}}catch(_){}unlisten();CODE='';T=null;ls.set('hl-code','');setHash('');try{await firebase.auth().signOut()}catch(_){}render()});
 $('lgm').addEventListener('click',async e=>{
   if(e.target.id==='lgm'||e.target.closest('.cls')){closeLeague();return}
-  if(e.target.id==='lgcopy'){const url=location.href.split('#')[0]+'#'+CODE;try{await navigator.clipboard.writeText(url);e.target.textContent='Link copied'}catch(_){e.target.textContent='Code: '+CODE}setTimeout(()=>{const b=$('lgcopy');if(b)b.textContent='Copy invite link'},2000)}
+  if(e.target.id==='lgcopy'){const url=(NATIVE?'https://sikeitsike.github.io/habit/':location.href.split('#')[0])+'#'+CODE;try{await navigator.clipboard.writeText(url);e.target.textContent='Link copied'}catch(_){e.target.textContent='Code: '+CODE}setTimeout(()=>{const b=$('lgcopy');if(b)b.textContent='Copy invite link'},2000)}
 });
 function saveName(){
   const n=$('lgname').value.trim().slice(0,24);if(!n){$('lgnmsg').textContent='Enter a name.';return}
