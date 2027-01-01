@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=280,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=290,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.8';
+const APP_VER='2.9';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=280;
+const WEB_VER=290;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2821,11 +2821,31 @@ function nyBuzz(s){try{if(ls.get('hl-buzz')===false)return;const H=NP.Haptics,vi
   if(s===0){if(!H&&navigator.vibrate){navigator.vibrate([300,120,300,120,600]);return}[0,420,840].forEach((t,i)=>setTimeout(()=>vib(i===2?600:300),t));return}
   if(s<=3){hit('HEAVY');setTimeout(()=>hit('HEAVY'),140);return}
   hit(s<=6?'MEDIUM':'LIGHT')}catch(_){}}
+/* the moment it hits midnight: confetti cannons, a confetti rain and WELCOME 2027, then the ribbon */
+function nyCelebrate(){if($('nyceleb'))return;const o=document.createElement('div');o.id='nyceleb';o.setAttribute('role','alert');
+  o.innerHTML=`<canvas aria-hidden="true"></canvas><div class="nycw"><span>Welcome</span><b>2027</b><i>Happy New Year! 🎉</i></div>`;document.body.appendChild(o);
+  const cv=o.querySelector('canvas'),c=cv.getContext('2d'),dpr=devicePixelRatio||1,W2=innerWidth,H2=innerHeight;cv.width=W2*dpr;cv.height=H2*dpr;c.scale(dpr,dpr);
+  const cols=['#ff4d5e','#ffd23f','#3ddc84','#4da3ff','#c77dff','#ff8a00','#ffffff'],P=[];
+  const add=(x,y,ang,spread,sp,n)=>{for(let i=0;i<n;i++){const a=ang+(Math.random()-.5)*spread,v=sp*(.55+Math.random()*.6);
+    P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:6+Math.random()*7,h:3+Math.random()*5,r:Math.random()*6.28,vr:(Math.random()-.5)*14,c:cols[i%cols.length],f:Math.random()*6.28,s:Math.random()<.25})}};
+  add(0,H2*.75,-1.05,.7,1250,110);add(W2,H2*.75,-2.09,.7,1250,110);
+  setTimeout(()=>{add(0,H2*.55,-.9,.6,1100,70);add(W2,H2*.55,-2.24,.6,1100,70)},650);
+  let rainT=0,last=performance.now(),t0=last;const reduce=!motionOK();
+  const tick=t=>{const dt=Math.min(.033,(t-last)/1000);last=t;c.clearRect(0,0,W2,H2);
+    if(!reduce&&t-t0<2600&&(rainT-=dt)<=0){rainT=.03;for(let i=0;i<3;i++)P.push({x:Math.random()*W2,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*80,w:6+Math.random()*6,h:3+Math.random()*4,r:Math.random()*6.28,vr:(Math.random()-.5)*10,c:cols[Math.floor(Math.random()*cols.length)],f:Math.random()*6.28,s:false})}
+    for(let i=P.length-1;i>=0;i--){const q=P[i];q.vy+=900*dt;q.vx*=1-1.6*dt;q.vy=Math.min(q.vy,380);q.x+=q.vx*dt+Math.sin(q.f+=dt*5)*.6;q.y+=q.vy*dt;q.r+=q.vr*dt;
+      if(q.y>H2+20){P.splice(i,1);continue}c.save();c.translate(q.x,q.y);c.rotate(q.r);c.fillStyle=q.c;
+      if(q.s){c.beginPath();c.arc(0,0,q.h*.8,0,6.283);c.fill()}else{c.scale(1,Math.abs(Math.cos(q.f)));c.fillRect(-q.w/2,-q.h/2,q.w,q.h)}c.restore()}
+    if(t-t0<4200&&(P.length||t-t0<2600))requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  try{wpuff(W2/2,H2*.45,24)}catch(_){}
+  setTimeout(()=>{o.classList.add('gone');setTimeout(()=>o.remove(),600)},3900)}
 /* countdown to 2027: a small glowing pill at the top, bigger in the last minute, giant numbers for the last ten seconds */
 function nyCountdown(){
   let pill=$('nycd');const left=NY_AT-nyNow();
-  if(left<=0||left>3*86400e3){if(pill){pill.remove();const b=$('nybig');if(b)b.remove();if(left<=0)nyBuzz(0)}if(left<=0&&left>-15000)setTimeout(()=>{try{nyRibbon()}catch(_){}},400);return}
-  if(!pill){pill=document.createElement('div');pill.id='nycd';pill.setAttribute('role','timer');pill.setAttribute('aria-live','off');document.body.appendChild(pill)}
+  if(left<=0||left>3*86400e3){if(pill){pill.remove();const b=$('nybig');if(b)b.remove();if(left<=0)nyBuzz(0)}if(left<=0&&left>-15000&&!window.__nyCeleb){window.__nyCeleb=1;try{nyCelebrate()}catch(_){}setTimeout(()=>{try{nyRibbon()}catch(_){}},3600)}return}
+  if(!pill){pill=document.createElement('div');pill.id='nycd';pill.setAttribute('role','timer');pill.setAttribute('aria-live','off');
+    /* sits in the header row next to League / Settings, so it never covers the league name or buttons */
+    const lgb=$('lgb');if(lgb&&lgb.parentNode)lgb.parentNode.insertBefore(pill,lgb);else document.body.appendChild(pill)}
   const s=Math.ceil(left/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60,p=n=>String(n).padStart(2,'0');
   pill.innerHTML=`<span class="nycdk">🎆 2027 in</span> <b>${h?h+':'+p(m):m}:${p(sec)}</b>`;pill.setAttribute('aria-label',`New Year in ${h} hours ${m} minutes ${sec} seconds`);
   pill.classList.toggle('soon',s<=60);pill.hidden=document.body.classList.contains('typing');
@@ -3621,14 +3641,15 @@ body.nyon{overflow:hidden}
 .nwprev{width:56px;background:rgba(255,255,255,.14);color:#fff;font-size:26px}.nwprev:disabled{opacity:.35}
 .nwnext{flex:1;background:#fff;color:#1b1440}
 @media (prefers-reduced-motion:reduce){#nywrap,.nwcard.in>*{animation:none!important}}
-#nycd{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9000;pointer-events:none;
-  padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#2a1b6b,#5a1a6e);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap;
-  box-shadow:0 0 0 1px rgba(255,210,90,.45),0 6px 18px -4px rgba(120,60,255,.6);animation:nycdglow 2s ease-in-out infinite alternate}
-#nycd b{font-variant-numeric:tabular-nums;color:#ffd23f;font-size:15px}
-#nycd.soon{font-size:16px;padding:9px 20px;background:linear-gradient(135deg,#c8102e,#ff8a00)}#nycd.soon b{color:#fff;font-size:19px}
-@keyframes nycdglow{to{box-shadow:0 0 0 1px rgba(255,210,90,.8),0 8px 26px -2px rgba(255,120,200,.7)}}
-#nybig{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(10,6,40,.55),rgba(10,6,40,.2) 60%,transparent)}
-#nybig span{font-size:min(55vw,320px);font-weight:900;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,200,80,.9),0 0 90px rgba(255,80,160,.6);animation:nybigpop .9s cubic-bezier(.2,.8,.2,1)}
+#nycd{order:6;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,210,90,.28);color:rgba(255,255,255,.78);font-size:13px;font-weight:600;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:nycdglow 2.4s ease-in-out infinite alternate}
+#nycd b{font-variant-numeric:tabular-nums;color:rgba(255,214,90,.9);font-size:14px;font-weight:800}
+#nycd.soon{background:rgba(255,80,80,.16);border-color:rgba(255,120,120,.5);color:#fff}#nycd.soon b{color:#fff;font-size:15px}
+body:not(.in) #nycd{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9000}
+@keyframes nycdglow{to{border-color:rgba(255,210,90,.55);box-shadow:0 0 14px -4px rgba(255,200,90,.45)}}
+#nybig{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(10,6,40,.32),rgba(10,6,40,.1) 60%,transparent)}
+#nybig span{font-size:min(48vw,280px);font-weight:900;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,200,80,.9),0 0 90px rgba(255,80,160,.6);animation:nybigpop .9s cubic-bezier(.2,.8,.2,1)}
 @keyframes nybigpop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.2}}
 @media (prefers-reduced-motion:reduce){#nycd,#nybig span{animation:none}}
 #updcd{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:99000;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;
@@ -3641,5 +3662,15 @@ body.nyon{overflow:hidden}
 .uctx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}.uctx span{opacity:.8;font-size:13px}
 #ucstop{min-width:64px;min-height:44px;border:0;border-radius:12px;background:#fff;color:#15193a;font-weight:800;font-size:15px}
 @media (prefers-reduced-motion:reduce){#updcd,.ucring .ucp{animation:none}}
+#nyceleb{position:fixed;inset:0;z-index:100002;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,rgba(14,8,48,.86),rgba(8,6,30,.7) 75%);animation:nyin .3s ease-out}
+#nyceleb canvas{position:absolute;inset:0;width:100%;height:100%}
+#nyceleb.gone{transition:opacity .6s;opacity:0}
+.nycw{position:relative;display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center}
+.nycw span{font-size:30px;font-weight:800;letter-spacing:.04em;animation:nycw1 .7s cubic-bezier(.34,1.56,.64,1) backwards}
+.nycw b{font-size:min(34vw,170px);font-weight:900;line-height:1;background:linear-gradient(180deg,#fff6c9,#ffc93c 55%,#e89a1c);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px rgba(255,190,60,.6));animation:nycw2 .9s cubic-bezier(.34,1.56,.64,1) .12s backwards}
+.nycw i{font-style:normal;font-size:20px;font-weight:700;margin-top:6px;animation:nycw1 .7s ease-out .45s backwards}
+@keyframes nycw1{from{opacity:0;transform:translateY(16px)}}@keyframes nycw2{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){#nyceleb,.nycw *{animation:none!important}}
 </style>
 </body></html>
