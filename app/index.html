@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=270,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=280,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,11 +1996,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.7';
+const APP_VER='2.8';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=270;
+const WEB_VER=280;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2013,11 +2013,21 @@ function quietNow(){const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELEC
   if(document.body.classList.contains('typing')||$('nyrib')||$('nywrap'))return false;
   if(['stm','lgm','plm','rcm','sgm','crm','perm'].some(i=>$(i)&&!$(i).hidden))return false;return true}
 function autoInstall(){const ov=+localStorage.getItem('hl-ota-ver')||0;if(ov<=WEB_VER)return;clearTimeout(autoT);
-  /* only one automatic try per version, so a download that won't load can never cause a reload loop */
-  if(+localStorage.getItem('hl-auto-try')===ov)return;
-  if(document.hidden||quietNow()){try{localStorage.setItem('hl-auto-try',String(ov))}catch(_){}location.reload();return}
-  autoT=setTimeout(autoInstall,4000)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if((+localStorage.getItem('hl-ota-ver')||0)>WEB_VER)autoInstall()}else setTimeout(()=>checkUpdates(false),1500)});
+  /* only one automatic try per version, so a download that won't load can never cause a reload loop; Stop means wait for the next launch */
+  if(+localStorage.getItem('hl-auto-try')===ov||+localStorage.getItem('hl-auto-stop')===ov||$('updcd'))return;
+  const go=()=>{if(+localStorage.getItem('hl-auto-stop')===ov)return;try{localStorage.setItem('hl-auto-try',String(ov))}catch(_){}location.reload()};
+  if(document.hidden){go();return}
+  if(!quietNow()){autoT=setTimeout(autoInstall,4000);return}
+  /* a 5-second countdown you can stop; let it run and the app restarts into the update */
+  const b=document.createElement('div');b.id='updcd';b.setAttribute('role','alert');
+  b.innerHTML=`<div class="ucring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="ucp" cx="18" cy="18" r="15.5"/></svg><b id="ucn">5</b></div>
+    <div class="uctx"><b>Update ${esc(verName(ov))} ready</b><span id="ucs">Restarting in 5 seconds…</span></div><button type="button" id="ucstop">Stop</button>`;
+  document.body.appendChild(b);let n=5,goT=0;const stopBtn=$('ucstop');
+  const tk=setInterval(()=>{n--;if(n<=0){clearInterval(tk);$('ucs').textContent='Updating now…';$('ucn').textContent='✓';goT=setTimeout(go,250);return}
+    $('ucn').textContent=n;$('ucs').textContent=`Restarting in ${n} second${n===1?'':'s'}…`},1000);
+  stopBtn.addEventListener('click',()=>{clearInterval(tk);clearTimeout(goT);try{localStorage.setItem('hl-auto-stop',String(ov))}catch(_){}
+    b.classList.add('out');setTimeout(()=>b.remove(),260);toast('Update paused. It will install next time you open Habit League.')})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const cd=$('updcd');if(cd)cd.remove();if((+localStorage.getItem('hl-ota-ver')||0)>WEB_VER)autoInstall()}else setTimeout(()=>checkUpdates(false),1500)});
 setInterval(()=>{try{checkUpdates(false)}catch(_){}},30*60e3);
 async function checkUpdates(manual){
   if(!UPDATE_URL){upd={state:'off'};renderUpdate();return}
@@ -3621,5 +3631,15 @@ body.nyon{overflow:hidden}
 #nybig span{font-size:min(55vw,320px);font-weight:900;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,200,80,.9),0 0 90px rgba(255,80,160,.6);animation:nybigpop .9s cubic-bezier(.2,.8,.2,1)}
 @keyframes nybigpop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.2}}
 @media (prefers-reduced-motion:reduce){#nycd,#nybig span{animation:none}}
+#updcd{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:99000;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;
+  background:#15193a;color:#fff;box-shadow:0 14px 34px -8px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);animation:ucin .35s cubic-bezier(.34,1.56,.64,1)}
+#updcd.out{animation:ucout .25s ease-in forwards}@keyframes ucin{from{transform:translateY(30px);opacity:0}}@keyframes ucout{to{transform:translateY(30px);opacity:0}}
+.ucring{position:relative;width:42px;height:42px;flex:none}.ucring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ucring circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:3.5}.ucring .ucp{stroke:#ffd23f;stroke-linecap:round;stroke-dasharray:97.4;stroke-dashoffset:0;animation:ucdrain 5s linear forwards}
+@keyframes ucdrain{to{stroke-dashoffset:97.4}}
+.ucring b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-variant-numeric:tabular-nums}
+.uctx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}.uctx span{opacity:.8;font-size:13px}
+#ucstop{min-width:64px;min-height:44px;border:0;border-radius:12px;background:#fff;color:#15193a;font-weight:800;font-size:15px}
+@media (prefers-reduced-motion:reduce){#updcd,.ucring .ucp{animation:none}}
 </style>
 </body></html>
