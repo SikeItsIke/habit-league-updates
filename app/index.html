@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=260,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=270,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -1996,20 +1996,33 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='2.6';
+const APP_VER='2.7';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=260;
+const WEB_VER=270;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
 let apkName='';
 async function apkCode(){try{if(!NATIVE||!NP.App||!NP.App.getInfo)return 0;const i=await NP.App.getInfo();apkName=i.version||'';return +i.build||0}catch(_){return 0}}
+/* updates install themselves: as soon as one is downloaded, the app reloads into it while it's in the background,
+   or at a quiet moment (not typing, no menu or sheet open, no ribbon) — nobody has to close and reopen */
+let autoT=0;
+function quietNow(){const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return false;
+  if(document.body.classList.contains('typing')||$('nyrib')||$('nywrap'))return false;
+  if(['stm','lgm','plm','rcm','sgm','crm','perm'].some(i=>$(i)&&!$(i).hidden))return false;return true}
+function autoInstall(){const ov=+localStorage.getItem('hl-ota-ver')||0;if(ov<=WEB_VER)return;clearTimeout(autoT);
+  /* only one automatic try per version, so a download that won't load can never cause a reload loop */
+  if(+localStorage.getItem('hl-auto-try')===ov)return;
+  if(document.hidden||quietNow()){try{localStorage.setItem('hl-auto-try',String(ov))}catch(_){}location.reload();return}
+  autoT=setTimeout(autoInstall,4000)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if((+localStorage.getItem('hl-ota-ver')||0)>WEB_VER)autoInstall()}else setTimeout(()=>checkUpdates(false),1500)});
+setInterval(()=>{try{checkUpdates(false)}catch(_){}},30*60e3);
 async function checkUpdates(manual){
   if(!UPDATE_URL){upd={state:'off'};renderUpdate();return}
   if(upd.state==='checking')return;
-  if(!manual&&Date.now()-(+ls.get('hl-upd-checked')||0)<3*3600e3&&upd.state!=='idle')return;
+  if(!manual&&Date.now()-(+ls.get('hl-upd-checked')||0)<25*60e3&&upd.state!=='idle')return;
   upd={...upd,state:'checking'};renderUpdate();
   try{
     const v=await (await fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'})).json(),code=await apkCode(),bad=ls.get('hl-ota-bad')||[];
@@ -2020,7 +2033,7 @@ async function checkUpdates(manual){
       const h=await (await fetch(w.url+'?t='+Date.now(),{cache:'no-store'})).text();
       if(h.includes('const WEB_VER='+(+w.ver)+';')&&h.includes('var B='+(+w.ver)+',')&&/<\/html>\s*$/.test(h)){
         try{localStorage.setItem('hl-ota-html',h);localStorage.setItem('hl-ota-ver',String(+w.ver));localStorage.setItem('hl-ota-notes',String(w.notes||''))}catch(_){}}}
-    if(nu.state!=='big'&&(+localStorage.getItem('hl-ota-ver')||0)>WEB_VER){nu.state='ready';readyNotice(+localStorage.getItem('hl-ota-ver'))}
+    if(nu.state!=='big'&&(+localStorage.getItem('hl-ota-ver')||0)>WEB_VER){nu.state='ready';readyNotice(+localStorage.getItem('hl-ota-ver'));autoInstall()}
     upd=nu;ls.set('hl-upd-checked',Date.now());
   }catch(_){upd={state:'error'}}
   renderUpdate()}
@@ -2701,6 +2714,117 @@ if(!ONLINE)status('Demo mode: the other players are sample rivals with made-up c
   try{const lv=+ls.get('hl-lastver')||0;if(lv&&lv<WEB_VER){const n=localStorage.getItem('hl-ota-notes')||'';setTimeout(()=>{toast(`✨ Updated to ${verName(WEB_VER)}${n?': '+n:''}`)},1800)}ls.set('hl-lastver',WEB_VER)}catch(_){}
   setTimeout(()=>checkUpdates(false),4000);
 })();
+/* ---- 2026 Wrapped: your year in numbers ---- */
+const NY_MOTIVATE=['New year, clean slate. Every streak starts with day one.','Small habits, every day, all year. That’s how 2027 gets won.','Last year is in the books. This year, you set the pace.','Show up today. Then do it again tomorrow. That’s the whole secret.','2027 is 365 chances to check something off. Let’s go.'];
+function nyWrap(){const me=ME&&ME.id;if(!me||!T)return null;const y0=new Date(2026,0,1),nDays=365,hab=H(),ids=roster();
+  const yearPts=id=>{const lg=(T.log&&T.log[id])||{};let t=0;for(const d in lg){if(d.slice(0,4)!=='2026')continue;for(const h in lg[d])if(hab[h])t+=(+hab[h].pts||0)}return t};
+  const lg=(T.log&&T.log[me])||{};let checks=0,days=0,run=0,best=0;const hc={},mp=new Array(12).fill(0);
+  for(let i=0;i<nDays;i++){const dk=key(add(y0,i)),ks=Object.keys(lg[dk]||{}).filter(h=>hab[h]);if(ks.length){days++;run++;best=Math.max(best,run)}else run=0;checks+=ks.length;
+    ks.forEach(h=>{hc[h]=(hc[h]||0)+1;mp[i<0?0:add(y0,i).getMonth()]+=(+hab[h].pts||0)})}
+  const top=Object.entries(hc).sort((a,b)=>b[1]-a[1])[0],bm=mp.indexOf(Math.max(...mp));
+  const yr=ids.map(id=>({id,p:yearPts(id)})).sort((a,b)=>b.p-a.p),myY=yr.findIndex(x=>x.id===me)+1,so=seasonOrder(),myS=so.findIndex(x=>x.id===me)+1;
+  let cheers=0;try{for(let i=0;i<nDays;i++)cheers+=cheersOn(key(add(y0,i)),me).length}catch(_){}
+  let msgs=0;try{msgs=pubMsgs().filter(m=>m.by===me&&new Date(m.at||0).getFullYear()===2026).length}catch(_){}
+  return{nm:name(me),league:(T.config&&cfg().name)||'your league',pts:yr.find(x=>x.id===me)?.p||0,checks,days,best,top:top?{name:hab[top[0]].name,n:top[1]}:null,
+    month:Math.max(...mp)>0?{name:new Date(2026,bm,1).toLocaleString([],{month:'long'}),p:mp[bm]}:null,yRank:myY,n:ids.length,sRank:myS,sPts:seasonPts(me),cheers,msgs,leader:yr[0]&&yr[0].id!==me?name(yr[0].id):null}}
+const nyOrd=n=>ord(n);
+function nyWrapShow(){const w=nyWrap();if(!w||$('nywrap'))return;
+  const slides=[
+    {k:'Your 2026',big:'Wrapped',sub:`${w.nm}, here’s your year in ${esc(w.league)}.`},
+    {k:'You checked off',big:w.checks.toLocaleString(),sub:`habits across ${w.days} active day${w.days===1?'':'s'}`},
+    {k:'You earned',big:w.pts.toLocaleString()+' pts',sub:w.month?`Your best month was ${w.month.name} with ${w.month.p} points`:'Every point counts. 2027 is yours.'},
+    {k:'Longest streak',big:w.best+(w.best===1?' day':' days'),sub:w.top?`Your go-to habit: ${esc(w.top.name)} (${w.top.n}×)`:'Start a streak on day one of 2027.'},
+    {k:'You finished 2026',big:w.yRank?nyOrd(w.yRank):'—',sub:`of ${w.n} in ${esc(w.league)}${w.sRank?` · this season you’re ${nyOrd(w.sRank)} with ${w.sPts} pts`:''}${w.leader&&w.yRank>1?` · ${esc(w.leader)} took the year`:''}`},
+    {k:'Your crew',big:`${w.cheers} 👏`,sub:`cheers received${w.msgs?` · ${w.msgs} chat messages sent`:''}`},
+    {k:'Now, 2027',big:'Let’s go',sub:NY_MOTIVATE[Math.floor(Math.random()*NY_MOTIVATE.length)],last:true}];
+  const o=document.createElement('div');o.id='nywrap';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Your 2026 Wrapped');
+  o.innerHTML=`<div class="nwbar">${slides.map(()=>'<i><b></b></i>').join('')}</div><button type="button" class="nwx" aria-label="Close Wrapped">✕</button><div class="nwcard" aria-live="polite"></div><div class="nwnav"><button type="button" class="nwprev" aria-label="Previous">‹</button><button type="button" class="nwnext">Next</button></div>`;
+  document.body.appendChild(o);let i=0;const card=o.querySelector('.nwcard'),bars=[...o.querySelectorAll('.nwbar i')],next=o.querySelector('.nwnext');
+  const show=()=>{const s=slides[i];card.innerHTML=`<div class="nwk">${s.k}</div><div class="nwbig">${s.big}</div><div class="nwsub">${s.sub}</div>`;card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
+    bars.forEach((b,j)=>b.classList.toggle('on',j<=i));next.textContent=s.last?'Start 2027 🎉':'Next';o.querySelector('.nwprev').disabled=i===0;o.style.setProperty('--nwh',(i*48)%360)};
+  const close=()=>{o.classList.add('gone');setTimeout(()=>o.remove(),400)};
+  next.addEventListener('click',()=>{if(slides[i].last){close();return}i++;show()});
+  o.querySelector('.nwprev').addEventListener('click',()=>{if(i>0){i--;show()}});o.querySelector('.nwx').addEventListener('click',close);
+  card.addEventListener('click',()=>next.click());o.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')o.querySelector('.nwprev').click()});
+  show();next.focus({preventScroll:true})}
+window.__nyWrap={nyWrap,nyWrapShow};
+/* ================= NEW YEAR 2027: midnight notifications + a ribbon to cut on the first visit ================= */
+const NY_AT=new Date(2027,0,1,0,0,0).getTime(),NY_END=new Date(2028,0,1).getTime();
+const nyNow=()=>Date.now()+(window.__nyShift||0);
+async function nySchedule(){
+  if(!NATIVE||!NP.LocalNotifications||nyNow()>=NY_AT)return;
+  try{const p=await NP.LocalNotifications.checkPermissions();if(p.display!=='granted')return}catch(_){return}
+  const w=nyWrap(),at=s=>({at:new Date(NY_AT+s*1000),allowWhileIdle:true}),ids=[2027001,2027002,2027003,2027004,2027005,2027006];
+  const lg=w?w.league:'your league',nm=w?w.nm:'';
+  const list=[
+    {id:ids[0],title:'🎆 HAPPY NEW YEAR! 🎆',body:`Welcome to 2027${nm?', '+nm:''}! 🥳`,schedule:at(0)},
+    {id:ids[1],title:'📊 Your 2026 Wrapped',body:w?`${w.checks} check-ins · ${w.pts} points · ${w.days} active days`:'Your year in habits is ready.',schedule:at(8)},
+    {id:ids[2],title:`🏆 Your year in ${lg}`,body:w&&w.yRank?`You finished 2026 ${nyOrd(w.yRank)} of ${w.n}. This season: ${nyOrd(w.sRank)} with ${w.sPts} pts.`:`A new year of competing starts now.`,schedule:at(20)},
+    {id:ids[3],title:'🔥 Your best of 2026',body:w?`Longest streak: ${w.best} days${w.top?` · Top habit: ${w.top.name}`:''}`:'Start a streak on day one.',schedule:at(35)},
+    {id:ids[4],title:'🎀 Your 2027 ribbon is waiting',body:'Open Habit League, cut the ribbon and see your full 2026 Wrapped.',schedule:at(50)},
+    {id:ids[5],title:'☀️ Good morning, 2027!',body:NY_MOTIVATE[0],schedule:{at:new Date(NY_AT+9*3600e3),allowWhileIdle:true}}];
+  try{await NP.LocalNotifications.cancel({notifications:ids.map(id=>({id}))})}catch(_){}
+  try{await NP.LocalNotifications.schedule({notifications:list.map(n=>({...n,channelId:'hl-msgs',group:'hl-ny27'}))})}catch(_){
+    try{await NP.LocalNotifications.schedule({notifications:list})}catch(_){}}}
+/* the ribbon: covers the whole app on the first visit of 2027 until you tap it three times to snap it */
+function nyRibbon(){
+  const n=nyNow();if(n<NY_AT||n>NY_END||ls.get('hl-ny27-cut')||$('nyrib'))return;
+  const o=document.createElement('div');o.id='nyrib';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Happy New Year 2027. Tap the ribbon to cut it.');
+  o.innerHTML=`<canvas id="nyfw" aria-hidden="true"></canvas><div class="nyhead"><div class="nyy">2027</div><div class="nyt">Happy New Year!</div><div class="nym">${NY_MOTIVATE[Math.floor(Math.random()*NY_MOTIVATE.length)]}</div><div class="nys" id="nys">Tap the ribbon 3 times to cut it</div></div>
+    <button type="button" class="nyband" id="nyband" aria-label="Tap to cut the ribbon"><span class="nyl"><i></i></span><span class="nyr"><i></i></span>
+      <svg class="nybow" viewBox="0 0 120 90" aria-hidden="true"><path d="M60 45 C40 10 8 12 10 38 C12 60 40 56 60 45Z" fill="#c8102e"/><path d="M60 45 C80 10 112 12 110 38 C108 60 80 56 60 45Z" fill="#c8102e"/><path d="M60 45 C36 30 18 30 22 40 C30 46 44 46 60 45Z M60 45 C84 30 102 30 98 40 C90 46 76 46 60 45Z" fill="#8f0b20" opacity=".55"/><path d="M56 48 L44 88 L52 84 L58 90 L62 50Z M64 48 L76 88 L68 84 L62 90 L58 50Z" fill="#a50d26"/><rect x="50" y="36" width="20" height="18" rx="6" fill="#e0344b"/><rect x="50" y="36" width="20" height="6" rx="3" fill="#ff6f80" opacity=".6"/></svg>
+    </button><div class="nytaps" id="nytaps" aria-hidden="true"><b></b><b></b><b></b></div>`;
+  document.body.appendChild(o);document.body.classList.add('nyon');
+  const cv=$('nyfw'),c=cv.getContext('2d'),P=[];let raf=0,alive=true;
+  const size=()=>{cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;c.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)};size();addEventListener('resize',size);
+  const burst=(x,y,n)=>{const hue=Math.random()*360;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=90+Math.random()*260;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,h:hue+Math.random()*40,r:1.5+Math.random()*2})}};
+  let last=performance.now(),next=0;const reduce=!motionOK();
+  const tick=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;c.clearRect(0,0,innerWidth,innerHeight);
+    if(!reduce&&t>next){next=t+500+Math.random()*700;burst(40+Math.random()*(innerWidth-80),60+Math.random()*innerHeight*.35,46)}
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.vy+=120*dt;p.vx*=.985;p.vy*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.75;if(p.l<=0){P.splice(i,1);continue}
+      c.globalAlpha=Math.max(0,p.l);c.fillStyle=`hsl(${p.h},95%,65%)`;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}
+    c.globalAlpha=1;if(alive||P.length)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  let taps=0;const band=$('nyband'),dots=[...document.querySelectorAll('#nytaps b')];band.focus({preventScroll:true});
+  band.addEventListener('click',e=>{if(taps>=3)return;taps++;buzz(taps<3?18:40);dots.slice(0,taps).forEach(d=>d.classList.add('on'));
+    if(taps<3){band.classList.remove('strain');void band.offsetWidth;band.classList.add('strain');$('nys').textContent=taps===1?'It’s tight! Keep tapping…':'One more tap!';
+      const r=band.getBoundingClientRect();burst(e.clientX||r.left+r.width/2,r.top+r.height/2,18);return}
+    /* snap! the two halves whip apart, confetti everywhere, then the app is yours */
+    band.classList.add('snap');$('nys').textContent='🎉 Welcome to 2027!';o.classList.add('cut');ls.set('hl-ny27-cut',1);
+    const r=band.getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),r.top+(Math.random()-.5)*200,70),i*120);
+    try{wpuff(r.left+r.width/2,r.top+r.height/2,20)}catch(_){}
+    setTimeout(()=>{alive=false;o.classList.add('gone');document.body.classList.remove('nyon');setTimeout(()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);o.remove()},650);
+      try{nyWrapShow()}catch(_){toast('🎆 Happy New Year! Go get those first check-ins of 2027.')}},1500)});
+  /* everything else in the app waits until the ribbon is cut */
+  o.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();band.focus()}});
+}
+try{nySchedule()}catch(_){}
+setInterval(()=>{try{if(nyNow()<NY_AT&&T&&ME&&ME.id&&(!window.__nyLast||Date.now()-window.__nyLast>600000)){window.__nyLast=Date.now();nySchedule()}}catch(_){}},15000);
+setInterval(()=>{try{nyRibbon()}catch(_){}},5000);setTimeout(()=>{try{nyRibbon()}catch(_){}},600);
+function clearAllNotifs(){if(!NATIVE)return;try{NP.LocalNotifications&&NP.LocalNotifications.removeAllDeliveredNotifications&&NP.LocalNotifications.removeAllDeliveredNotifications()}catch(_){}
+  try{const P=PUSH();P&&P.removeAllDeliveredNotifications&&P.removeAllDeliveredNotifications()}catch(_){}}
+try{clearAllNotifs()}catch(_){}
+try{NP.App&&NP.App.addListener('appStateChange',s=>{if(s&&s.isActive)clearAllNotifs()})}catch(_){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearAllNotifs()});
+/* custom countdown vibration (only while the app is open): soft ticks from 10, getting stronger, double thumps for 3-2-1, a long celebration buzz at midnight */
+function nyBuzz(s){try{if(ls.get('hl-buzz')===false)return;const H=NP.Haptics,vib=ms=>{if(H&&H.vibrate)return H.vibrate({duration:ms}).catch(()=>{});if(navigator.vibrate)navigator.vibrate(ms)};
+  const hit=st=>{if(H&&H.impact)H.impact({style:st}).catch(()=>{});else if(navigator.vibrate)navigator.vibrate(st==='HEAVY'?40:st==='MEDIUM'?25:12)};
+  if(s===0){if(!H&&navigator.vibrate){navigator.vibrate([300,120,300,120,600]);return}[0,420,840].forEach((t,i)=>setTimeout(()=>vib(i===2?600:300),t));return}
+  if(s<=3){hit('HEAVY');setTimeout(()=>hit('HEAVY'),140);return}
+  hit(s<=6?'MEDIUM':'LIGHT')}catch(_){}}
+/* countdown to 2027: a small glowing pill at the top, bigger in the last minute, giant numbers for the last ten seconds */
+function nyCountdown(){
+  let pill=$('nycd');const left=NY_AT-nyNow();
+  if(left<=0||left>3*86400e3){if(pill){pill.remove();const b=$('nybig');if(b)b.remove();if(left<=0)nyBuzz(0)}if(left<=0&&left>-15000)setTimeout(()=>{try{nyRibbon()}catch(_){}},400);return}
+  if(!pill){pill=document.createElement('div');pill.id='nycd';pill.setAttribute('role','timer');pill.setAttribute('aria-live','off');document.body.appendChild(pill)}
+  const s=Math.ceil(left/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60,p=n=>String(n).padStart(2,'0');
+  pill.innerHTML=`<span class="nycdk">🎆 2027 in</span> <b>${h?h+':'+p(m):m}:${p(sec)}</b>`;pill.setAttribute('aria-label',`New Year in ${h} hours ${m} minutes ${sec} seconds`);
+  pill.classList.toggle('soon',s<=60);pill.hidden=document.body.classList.contains('typing');
+  let big=$('nybig');
+  if(s<=10){if(!big){big=document.createElement('div');big.id='nybig';big.setAttribute('aria-hidden','true');document.body.appendChild(big)}
+    if(big.dataset.s!==String(s)){big.dataset.s=s;big.innerHTML=`<span>${s}</span>`;nyBuzz(s)}}
+  else if(big)big.remove()}
+setInterval(()=>{try{nyCountdown()}catch(_){}},250);
+window.__ny={nyRibbon,nySchedule,NY_AT,nyCountdown};window.__checkUpd=m=>checkUpdates(m);window.__ver=WEB_VER;
 /* ================= WINTER THEME: lights, snowfall, critters (Settings → Winter theme) ================= */
 const winterPref=()=>({theme:true,fx:true,...(ls.get('hl-winter')||{})});
 const W={snow:null,ctx:null,flakes:[],raf:0,last:0,wind:0,gust:0,crit:[],spawnT:0,taps:0};
@@ -3443,4 +3567,59 @@ body.typing #msgs{flex:1 1 auto;min-height:0}
 #msgs>:first-child{margin-top:auto}
 </style>
 
+<style id="ny-css">
+body.nyon{overflow:hidden}
+#nyrib{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+  background:radial-gradient(ellipse at 50% 30%,rgba(40,30,90,.92),rgba(6,8,28,.97) 70%);color:#fff;text-align:center;animation:nyin .5s ease-out;touch-action:none;overscroll-behavior:contain}
+@keyframes nyin{from{opacity:0}}
+#nyfw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nyhead{position:relative;padding:0 24px}
+.nyy{font-size:clamp(64px,22vw,120px);font-weight:900;letter-spacing:-.03em;line-height:1;background:linear-gradient(180deg,#fff6c9,#ffc93c 55%,#e89a1c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,190,60,.45));animation:nyglow 2.4s ease-in-out infinite alternate}
+@keyframes nyglow{to{filter:drop-shadow(0 4px 30px rgba(255,210,90,.8))}}
+.nyt{font-size:26px;font-weight:800;margin-top:6px}.nys{font-size:16px;opacity:.85;margin-top:10px;min-height:22px}
+.nyband{position:relative;width:100%;height:86px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nyband:focus-visible{outline:3px solid #ffd23f;outline-offset:6px}
+.nyband>span{position:absolute;top:50%;height:34px;margin-top:-17px;width:51%;background:linear-gradient(180deg,#ff5468,#c8102e 55%,#8f0b20);box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .25s}
+.nyband>span i{position:absolute;inset:6px 0;border-top:2px dashed rgba(255,215,120,.7);border-bottom:2px dashed rgba(255,215,120,.7)}
+.nyl{left:0}.nyr{right:0}
+.nybow{position:absolute;left:50%;top:50%;width:120px;height:90px;margin:-45px 0 0 -60px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:transform .5s,opacity .5s}
+.nyband.strain>span{animation:nystrain .35s ease-in-out}.nyband.strain .nybow{animation:nybow .35s ease-in-out}
+@keyframes nystrain{30%{transform:scaleY(.82) translateY(2px)}60%{transform:scaleY(1.06)}}
+@keyframes nybow{30%{transform:scale(1.12) rotate(-6deg)}60%{transform:scale(.96) rotate(4deg)}}
+.nyband.snap .nyl{animation:nysl .9s cubic-bezier(.2,.7,.3,1) forwards}.nyband.snap .nyr{animation:nysr .9s cubic-bezier(.2,.7,.3,1) forwards}
+.nyband.snap .nybow{animation:nybowfall 1s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes nysl{0%{transform:none}25%{transform:translateX(-6%) rotate(-3deg)}100%{transform:translateX(-115%) translateY(60px) rotate(-28deg);opacity:.2}}
+@keyframes nysr{0%{transform:none}25%{transform:translateX(6%) rotate(3deg)}100%{transform:translateX(115%) translateY(60px) rotate(28deg);opacity:.2}}
+@keyframes nybowfall{0%{transform:none}20%{transform:translateY(-30px) scale(1.15) rotate(-10deg)}100%{transform:translateY(120vh) rotate(160deg);opacity:0}}
+.nytaps{display:flex;gap:10px}.nytaps b{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .2s,transform .2s}.nytaps b.on{background:#ffd23f;transform:scale(1.2)}
+#nyrib.cut .nyt{animation:nypop .5s cubic-bezier(.34,1.56,.64,1)}@keyframes nypop{from{transform:scale(.7)}}
+#nyrib.gone{transition:opacity .6s;opacity:0}
+@media (prefers-reduced-motion:reduce){#nyrib,.nyy,.nyband *{animation:none!important;transition:none!important}}
+#nyrib .nym{font-size:15px;opacity:.9;margin:14px auto 0;max-width:300px;line-height:1.4;font-style:italic}
+#nywrap{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  background:linear-gradient(160deg,hsl(calc(250 + var(--nwh,0)),70%,22%),hsl(calc(300 + var(--nwh,0)),70%,16%) 60%,#07081c);transition:background .6s;animation:nyin .4s ease-out}
+#nywrap.gone{transition:opacity .4s;opacity:0}
+.nwbar{display:flex;gap:4px}.nwbar i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}.nwbar i b{display:block;height:100%;width:0;background:#fff;transition:width .35s}.nwbar i.on b{width:100%}
+.nwx{position:absolute;top:calc(26px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+.nwcard{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 10px;cursor:pointer}
+.nwcard.in>*{animation:nwup .6s cubic-bezier(.16,1,.3,1) backwards}.nwcard.in .nwbig{animation-delay:.08s}.nwcard.in .nwsub{animation-delay:.18s}
+@keyframes nwup{from{opacity:0;transform:translateY(24px)}}
+.nwk{font-size:18px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.08em}
+.nwbig{font-size:clamp(54px,17vw,96px);font-weight:900;line-height:1.02;margin:8px 0 14px;background:linear-gradient(180deg,#fff,#ffd6f0);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+.nwsub{font-size:19px;line-height:1.4;opacity:.92;max-width:34ch}
+.nwnav{display:flex;gap:10px}.nwnav button{min-height:52px;border:0;border-radius:16px;font-weight:800;font-size:17px}
+.nwprev{width:56px;background:rgba(255,255,255,.14);color:#fff;font-size:26px}.nwprev:disabled{opacity:.35}
+.nwnext{flex:1;background:#fff;color:#1b1440}
+@media (prefers-reduced-motion:reduce){#nywrap,.nwcard.in>*{animation:none!important}}
+#nycd{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9000;pointer-events:none;
+  padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#2a1b6b,#5a1a6e);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap;
+  box-shadow:0 0 0 1px rgba(255,210,90,.45),0 6px 18px -4px rgba(120,60,255,.6);animation:nycdglow 2s ease-in-out infinite alternate}
+#nycd b{font-variant-numeric:tabular-nums;color:#ffd23f;font-size:15px}
+#nycd.soon{font-size:16px;padding:9px 20px;background:linear-gradient(135deg,#c8102e,#ff8a00)}#nycd.soon b{color:#fff;font-size:19px}
+@keyframes nycdglow{to{box-shadow:0 0 0 1px rgba(255,210,90,.8),0 8px 26px -2px rgba(255,120,200,.7)}}
+#nybig{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(10,6,40,.55),rgba(10,6,40,.2) 60%,transparent)}
+#nybig span{font-size:min(55vw,320px);font-weight:900;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(255,200,80,.9),0 0 90px rgba(255,80,160,.6);animation:nybigpop .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes nybigpop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.2}}
+@media (prefers-reduced-motion:reduce){#nycd,#nybig span{animation:none}}
+</style>
 </body></html>
