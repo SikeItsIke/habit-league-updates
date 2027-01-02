@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=321,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=330,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -296,6 +296,12 @@ ol.lb{list-style:none;margin:0;padding:0}
 @media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 .er,.af{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;margin-bottom:8px}
 .ed.arm{background:var(--me);color:#fff;border-color:var(--me)}
+/* editing a habit: Save takes Delete's spot until it's saved */
+.eact{display:grid}.eact>button{grid-area:1/1;min-width:76px}
+.er .esv{visibility:hidden;background:var(--ok,#1f9d61);color:#fff;border:1px solid var(--ok,#1f9d61);font-weight:800;border-radius:10px}
+.er.editing .esv{visibility:visible;animation:esvin .2s cubic-bezier(.34,1.56,.64,1)}.er.editing .ed{visibility:hidden}
+@keyframes esvin{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.er.editing .esv{animation:none}}
 .af button,.sf button.sv{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .sf{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sf label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.sf .w{grid-column:1/-1}
@@ -340,7 +346,7 @@ ol.lb{list-style:none;margin:0;padding:0}
 .role{font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px;background:var(--line);color:var(--mut)}
 .role.ad{background:var(--ink);color:var(--bg)}
 .lock{background:color-mix(in srgb,var(--op) 12%,var(--card));border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
-.ro .ed,.ro .af{display:none}.ro .er{grid-template-columns:minmax(0,1fr) 80px}
+.ro .ed,.ro .af,.ro .esv{display:none}.ro .er{grid-template-columns:minmax(0,1fr) 80px}
 </style>
 
 <style>
@@ -1556,7 +1562,7 @@ function editor(){
   hs.forEach((h,i)=>{
     let r=[...box.children].find(x=>x.dataset.id===h.id);
     if(!r){r=document.createElement('div');r.className='er';r.dataset.id=h.id;
-      r.innerHTML='<input class="en" maxlength="40" aria-label="Habit name"><input class="ep" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="10" aria-label="Points"><button class="ed" type="button">Delete</button><div class="esch"></div><button class="prm" type="button">Propose removing</button>'}
+      r.innerHTML='<input class="en" maxlength="40" aria-label="Habit name"><input class="ep" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="10" aria-label="Points"><span class="eact"><button class="ed" type="button">Delete</button><button class="esv" type="button">Save</button></span><div class="esch"></div><button class="prm" type="button">Propose removing</button>'}
     if(box.children[i]!==r&&!r.contains(document.activeElement))box.insertBefore(r,box.children[i]||null);
     const n=r.querySelector('.en'),p=r.querySelector('.ep');
     if(document.activeElement!==n&&n.value!==h.name)n.value=h.name||'';
@@ -1784,6 +1790,16 @@ $('hl').addEventListener('click',e=>{
   if(b.classList.contains('arm')){put('habits/'+id,null);return}
   b.classList.add('arm');b.textContent='Confirm';setTimeout(()=>{b.classList.remove('arm');b.textContent='Delete'},3000);
 });
+/* admins: tapping into a habit starts editing it; Save (where Delete was) saves it and goes back to normal */
+$('hl').addEventListener('focusin',e=>{if(!isAdmin()||V1())return;const r=e.target.closest('.er');if(!r||!e.target.matches('.en,.ep,.ess,[data-dow]'))return;
+  [...$('hl').querySelectorAll('.er.editing')].forEach(x=>{if(x!==r)x.classList.remove('editing')});r.classList.add('editing')});
+$('hl').addEventListener('pointerdown',e=>{if(e.target.closest('.esv'))e.preventDefault()});
+$('hl').addEventListener('click',e=>{const b=e.target.closest('.esv');if(!b||!isAdmin()||V1())return;const r=b.closest('.er'),h=H()[r.dataset.id];if(!h)return;
+  const n=r.querySelector('.en').value.trim().slice(0,40)||h.name,p=clampPts(r.querySelector('.ep').value);
+  if(n!==h.name||p!==+h.pts)put('habits/'+r.dataset.id,{...h,name:n,pts:p});
+  r.querySelector('.en').value=n;r.querySelector('.ep').value=p;
+  if(r.contains(document.activeElement))document.activeElement.blur();r.classList.remove('editing');toast(`Saved “${n}”`)});
+$('hl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.en,.ep')){const r=e.target.closest('.er');if(r&&r.classList.contains('editing')){e.preventDefault();r.querySelector('.esv').click()}}});
 function addHabit(){
   if(!isAdmin()||V1())return;
   const n=$('an').value.trim().slice(0,40);if(!n)return;
@@ -2004,11 +2020,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='3.2';
+const APP_VER='3.3';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=321;
+const WEB_VER=330;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
