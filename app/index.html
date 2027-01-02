@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <script>/* silent updates: if a newer version of the app was downloaded, run that one instead of the built-in copy.
    A version that fails to start is rolled back automatically on the next launch. */
-(function(){try{var B=330,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
+(function(){try{var B=340,L=localStorage,v=+L.getItem('hl-ota-ver')||0,h=L.getItem('hl-ota-html');
 if(!h||v<=B){if(v&&v<B){L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver')}return}
 var bad=JSON.parse(L.getItem('hl-ota-bad')||'[]');
 if(+L.getItem('hl-ota-pending')===v){bad.push(v);L.setItem('hl-ota-bad',JSON.stringify(bad));L.removeItem('hl-ota-pending');L.removeItem('hl-ota-html');L.removeItem('hl-ota-ver');return}
@@ -637,6 +637,7 @@ button.pl:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
       <label class="tgl" id="ncdmw"><input type="checkbox" id="ncdm"><span>Private messages</span></label>
       <label class="tgl"><input type="checkbox" id="nccheer"><span>When someone cheers you</span></label>
       <label class="tgl"><input type="checkbox" id="ncev"><span>Big moments: getting passed, taking the lead, week results, habit changes</span></label>
+      <label class="tgl" id="ncsgw"><input type="checkbox" id="ncsg"><span>New habit suggestions to vote on</span></label>
       <label class="tgl"><input type="checkbox" id="ncrem"><span>Evening check-in reminders (8 PM and 10 PM)</span></label>
       <div id="ncadm" hidden><h4 class="adh">🛡️ Admin alerts</h4><p class="mut">Only admins get these. They come in marked "Admin" so you can tell them apart.</p>
       <label class="tgl"><input type="checkbox" id="ncasg"><span>New habit suggestions to approve</span></label>
@@ -2020,11 +2021,11 @@ function closeLeague(){$('lgm').hidden=true;resetLeave();$('lgb').focus()}
 function resetLeave(){$('lvb').textContent='Leave league';$('lvb').classList.remove('arm');$('lvtxt').textContent="You'll be removed from the rankings, chat list and player list. You can join again with the invite code."}
 $('lgb').addEventListener('click',openLeague);
 /* ---------- Settings: things about you and this phone (League keeps league things) ---------- */
-const APP_VER='3.3';
+const APP_VER='3.4';
 /* ---------- app updates from GitHub ----------
    small updates (most changes): the new app page downloads quietly and starts next time the app opens.
    big updates (new APK): Settings shows a Download button, the gear gets a red dot, and a daily notification reminds you. */
-const WEB_VER=330;
+const WEB_VER=340;
 const UPDATE_URL='https://raw.githubusercontent.com/SikeItsIke/habit-league-updates/main/version.json';
 const verName=v=>`${Math.floor(v/100)}.${Math.floor(v/10)%10}${v%10?'.'+v%10:''}`;
 let upd={state:UPDATE_URL?'idle':'off'};
@@ -2378,7 +2379,7 @@ function notify(title,body,tag,extra){
     const n=new Notification(title,o);n.onclick=()=>{try{window.focus()}catch(_){}openFromNotif(extra||{});n.close()}}catch(_){}
 }
 /* ---------- chat notifications: public chat and private messages ---------- */
-const chatPref=()=>({pub:true,dm:true,cheer:true,ev:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
+const chatPref=()=>({pub:true,dm:true,cheer:true,ev:true,sg:true,asg:true,ajoin:true,aidle:true,aend:true,...((ls.get('hl-chatnotif')||{})[CODE]||{})});
 function setChatPref(k,v){const all=ls.get('hl-chatnotif')||{};all[CODE]={...chatPref(),[k]:v};ls.set('hl-chatnotif',all);try{widgetAuth();pushPrefsSync()}catch(_){}}
 let wantChat=null;
 /* tapping a notification or the banner opens that chat, switching league first if needed */
@@ -2390,6 +2391,7 @@ function openFromNotif(x){
   if(x.chat||x.dm){view='chat';if(x.dm&&!V1()){chatMode='dm';dmWith=x.dm}else if(x.chat==='dm'&&!V1()){chatMode='dm';dmWith=null}else{chatMode='pub';dmWith=null}}
   else if(x.view==='me')view='today';
   else if(x.view)view=x.view;
+  if(x.sub!=null&&sub[view]!=null)sub[view]=+x.sub;
   if(V1()&&(view==='players'||view==='streaks'))view='today';
   setHash(CODE);render();window.scrollTo({top:0});
   if(x.view==='me')openPlayer(ME.id)}
@@ -2413,7 +2415,7 @@ function chatNotify(pub,dms,prev){
       if(hid)notify(title,body,'dm-'+CODE+'-'+id,x);else msgPop(id,title,cut(m.text),x)})}
 }
 function notifSettings(){
-  const pr=chatPref(),st=permState().notif;$('ncpub').checked=pr.pub;$('ncdm').checked=pr.dm;$('nccheer').checked=pr.cheer;$('ncev').checked=pr.ev;
+  const pr=chatPref(),st=permState().notif;$('ncpub').checked=pr.pub;$('ncdm').checked=pr.dm;$('nccheer').checked=pr.cheer;$('ncev').checked=pr.ev;$('ncsg').checked=pr.sg;$('ncsgw').hidden=V1()||(isAdmin()&&!V1());
   $('ncdmw').hidden=V1();$('ncadm').hidden=!(isAdmin()&&!V1());['asg','ajoin','aidle','aend'].forEach(k=>{$('nca'+k.slice(1)).checked=pr[k]});$('ncpubl').textContent=V1()?'Messages in this 1v1':'Public chat';
   const off=st!=='granted';$('ncperm').hidden=!off||st==='unavailable'||st==='na';
   $('nsnote').textContent=off?(st==='denied'?"Notifications are blocked for Habit League. Turn them on in your phone's Settings → Apps → Habit League → Notifications.":'Allow notifications so new messages can reach you when the app is in the background.'):'On this phone, for this league. They arrive while Habit League is open or in the background.'}
@@ -2421,6 +2423,7 @@ $('ncpub').addEventListener('change',e=>{setChatPref('pub',e.target.checked);buz
 $('ncdm').addEventListener('change',e=>{setChatPref('dm',e.target.checked);buzz(10)});
 $('nccheer').addEventListener('change',e=>{setChatPref('cheer',e.target.checked);buzz(10)});
 $('ncev').addEventListener('change',e=>{setChatPref('ev',e.target.checked);buzz(10)});
+$('ncsg').addEventListener('change',e=>{setChatPref('sg',e.target.checked);buzz(10)});
 ['asg','ajoin','aidle','aend'].forEach(k=>$('nca'+k.slice(1)).addEventListener('change',e=>{setChatPref(k,e.target.checked);buzz(10)}));
 $('ncperm').addEventListener('click',async()=>{
   if(NATIVE){try{const r=await NP.LocalNotifications.requestPermissions();nativeNotif=r.display==='granted'?'granted':'denied'}catch(_){nativeNotif='unavailable'}}
@@ -2455,6 +2458,9 @@ function v1Lead(){if(!V1())return 0;try{const h=v1Stats().hist.find(x=>x.cur);re
 function evSay(title,body,tag,x){if(!chatPref().ev)return;if(document.hidden)notify(title,body,'ev-'+tag+'-'+CODE,{code:CODE,...x});else toast(body)}
 function memberNotify(prev,now){
   if(!prev)return;const lg=cfg().name;
+  if(!V1()&&!isAdmin()&&chatPref().sg&&prev.sg&&now.sg){const ns=now.sg.filter(id=>!prev.sg.includes(id)).map(id=>({id,...SG()[id]})).filter(x=>x&&x.name&&x.by!==ME.id);
+    if(ns.length){const x=ns.at(-1),t=ns.length>1?`${ns.length} new habit suggestions`:'New habit suggestion 💡',b=ns.length>1?`${ns.map(y=>'"'+y.name+'"').join(', ')} were suggested in ${lg}. Go vote!`:`${name(x.by)} suggested "${x.name}" (+${clampPts(x.pts)}) in ${lg}. Go vote!`;
+      if(document.hidden)notify(t,b,'sg-'+CODE,{code:CODE,view:'edit',sub:1});else msgPop(x.by,t,b,{code:CODE,view:'edit',sub:1})}}
   if(!V1()&&now.rk===1&&prev.rk>1&&weekPts(ME.id,phase().sw)>0)evSay('You took 1st place 🏆',`You're now 1st in ${lg} this week. Hold on to it!`,'first',{view:'ranks'});
   if(V1()&&prev.lead!==undefined&&now.lead!==prev.lead&&now.lead!==0){const o=rv();evSay(now.lead>0?'You took the lead ⚔️':`${name(o)} took the lead`,now.lead>0?`You're ahead of ${name(o)} this week.`:`${name(o)} just went ahead of you this week. Time to check in.`,'lead',{view:'ranks'})}
   if(prev.hb&&!now.adm){const add=now.hb.filter(k=>!prev.hb.includes(k)),rm=prev.hb.filter(k=>!now.hb.includes(k));
